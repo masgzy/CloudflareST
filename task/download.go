@@ -95,11 +95,18 @@ func checkDownloadDefault() {
 }
 
 // DownloadProgress 下载进度信息
+//
+// 注意字段顺序：currentSpeed(int64) 必须放在所有 int32 字段之前。
+// Go 规范只保证「已分配结构体的第一个 word 是 64 位对齐」，
+// 若把 int64 字段排在 int32 字段之后，在 32 位平台（armv7 等）上
+// 其偏移量可能不是 8 的倍数，atomic.LoadInt64/StoreInt64 会直接 panic：
+// unaligned 64-bit atomic operation（见 issue #2）。
+// 因此这里把 64 位字段放在首位，保证在任何架构上都是 8 字节对齐。
 type DownloadProgress struct {
+	currentSpeed int64 // 当前速度（字节/秒）——64 位字段必须置于首位以保证 8 字节对齐
 	successCount int32 // 成功数量
 	failCount    int32 // 失败数量
 	totalCount   int32 // 总处理数量
-	currentSpeed int64 // 当前速度（字节/秒）
 }
 
 func TestDownloadSpeed(ipSet utils.PingDelaySet) (speedSet utils.DownloadSpeedSet) {
