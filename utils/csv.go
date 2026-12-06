@@ -280,13 +280,17 @@ func (s DownloadSpeedSet) Print() {
 		return
 	}
 	dateString := convertToString(s) // 转为多维数组 [][]String
-	if len(dateString) < PrintNum {  // 如果IP数组长度(IP数量) 小于  打印次数，则次数改为IP数量
-		PrintNum = len(dateString)
+	// 打印数量使用局部变量（B-6）：PrintNum 是 -p 的绑定目标（包级全局），
+	// 库调用方多次调用 Print 时不应被第一次调用的数量改写
+	// （与 task 包 B-1 修复 TestCount 污染同一类问题）
+	printNum := PrintNum
+	if len(dateString) < printNum { // 如果IP数组长度(IP数量) 小于  打印次数，则次数改为IP数量
+		printNum = len(dateString)
 	}
 	// 自适应列宽：取表头与数据各列的最大显示宽度 + 2 列间距（中日韩字符按 2 列计，IPv6/端口自动加宽）
-	rows := make([][]string, 0, PrintNum+1)
+	rows := make([][]string, 0, printNum+1)
 	rows = append(rows, []string{"IP 地址", "已发送", "已接收", "丢包率", "平均延迟", "下载速度(MB/s)", "地区码"})
-	rows = append(rows, dateString[:PrintNum]...)
+	rows = append(rows, dateString[:printNum]...)
 	colWidth := make([]int, len(rows[0]))
 	for _, row := range rows {
 		for j, cell := range row {

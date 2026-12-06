@@ -192,11 +192,18 @@ func (bi *BarInner) isCompleted() bool {
 	return bi.done
 }
 
-// setCompleted 设置完成状态
-func (bi *BarInner) setCompleted(completed bool) {
+// markCompleted 原子完成状态转换：仅首次调用返回 true（B-5）。
+// 此前 Done() 先 isCompleted() 检查再 setCompleted(true)，两步之间存在 TOCTOU
+// 竞态窗口：并发双调用会双双通过检查并各自 close(stopChan) →
+// panic: close of closed channel。改由互斥锁保证状态转换只发生一次。
+func (bi *BarInner) markCompleted() bool {
 	bi.doneMu.Lock()
 	defer bi.doneMu.Unlock()
-	bi.done = completed
+	if bi.done {
+		return false
+	}
+	bi.done = true
+	return true
 }
 
 // renderOnce 执行一次渲染
@@ -385,11 +392,13 @@ func (b *Bar) Update(pos int, msg string, prefix string) {
 
 // Done 完成进度条
 func (b *Bar) Done() {
-	if b.inner.isCompleted() || IsProgressStopped() {
+	if IsProgressStopped() { // 全局已停止时渲染协程自行检测退出，无需 close
 		return
 	}
-
-	b.inner.setCompleted(true)
+	// 仅首次调用负责 close（B-5）：并发双调用不再触发 close of closed channel
+	if !b.inner.markCompleted() {
+		return
+	}
 	close(b.stopChan)
 
 	// 等待渲染完成

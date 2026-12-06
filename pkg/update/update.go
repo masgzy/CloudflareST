@@ -199,14 +199,20 @@ func isValidVersion(v string) bool {
 }
 
 // parseVersionNumbers 提取版本号中的数字序列：v2.3.5-mod-3.5 → [2, 3, 5, 3, 5]。
-// 不以 v 开头或不含数字时返回 false。
+// v/V 前缀可选，非必需（U-1）：release tag 曾因误操作缺失 v 前缀（2.3.5-mod-3.7.1），
+// release.yml 把 tag 原样经 ldflags 嵌入 main.version；此前本函数强制要求 v 前缀，
+// 该类本地版本一律无法解析并回退字符串比较 → 与远端恒不相等 → 用户陷入
+// 「发现新版本→更新→仍提示更新」死循环。不含任何数字时返回 false。
 func parseVersionNumbers(v string) ([]int, bool) {
 	v = strings.TrimSpace(v)
-	if len(v) < 2 || v[0] != 'v' {
+	if v != "" && (v[0] == 'v' || v[0] == 'V') {
+		v = v[1:]
+	}
+	if v == "" {
 		return nil, false
 	}
 	var nums []int
-	for i := 1; i < len(v); {
+	for i := 0; i < len(v); {
 		if c := v[i]; c >= '0' && c <= '9' {
 			j := i
 			for j < len(v) && v[j] >= '0' && v[j] <= '9' {

@@ -7,9 +7,16 @@ on:
     branches: [main]
 
 jobs:
-  test:
-    name: 基础测试与构建验证
-    runs-on: ubuntu-latest
+  # ① 原生平台测试：vet + 全量单测（Linux/macOS 含 -race 竞态检测）+ 本机架构构建
+  #    覆盖 darwin/arm64（Apple Silicon）与 windows/amd64 真实运行时
+  native:
+    name: 原生测试 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
@@ -23,47 +30,142 @@ jobs:
         run: go vet ./...
 
       - name: 单元测试
-        run: go test ./...
+        shell: bash
+        run: |
+          # Windows 上 -race 依赖 cgo 工具链（路径不稳定），竞态检测由 Linux/macOS 覆盖
+          RACE=""
+          if [ "${{ matrix.os }}" != "windows-latest" ]; then RACE="-race"; fi
+          go test $RACE ./...
 
-      - name: 编译验证（amd64）
-        run: go build -trimpath -ldflags="-s -w" -o cfst .
-        env:
-          GOOS: linux
-          GOARCH: amd64
-          CGO_ENABLED: '0'
+      - name: 编译验证（本机架构）
+        shell: bash
+        run: go build -trimpath -ldflags="-s -w" -o cfst-host${{ matrix.os == 'windows-latest' && '.exe' || '' }} .
 
-      - name: 编译验证（Windows）
-        run: go build -trimpath -ldflags="-s -w" -o cfst.exe .
-        env:
-          GOOS: windows
-          GOARCH: amd64
-          CGO_ENABLED: '0'
-
-  # goroutineleak 检测（实验性，需要 Go 1.26+）
-  goroutineleak:
-    name: Goroutine 泄漏检测
+  # ② 全平台编译矩阵：与 release.yml 的 15 个构建目标一一对应
+  #    （含 windows/386、armv5/6/7、mips/mips64/mips64le/mipsle 等发布资产全集）
+  #    go vet 按目标架构做类型检查——部分错误只在特定 GOARCH 下才暴露
+  compile:
+    name: 编译 (${{ matrix.goos }}/${{ matrix.archname || matrix.goarch }})
     runs-on: ubuntu-latest
-    continue-on-error: true # 实验性功能，不阻塞 CI
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { goos: windows, goarch: amd64,  ext: .zip }
+          - { goos: windows, goarch: '386',  ext: .zip }
+          - { goos: windows, goarch: arm64,  ext: .zip }
+          - { goos: darwin,  goarch: amd64,  ext: .zip }
+          - { goos: darwin,  goarch: arm64,  ext: .zip }
+          - { goos: linux,   goarch: '386',  ext: .tar.gz }
+          - { goos: linux,   goarch: amd64,  ext: .tar.gz }
+          - { goos: linux,   goarch: arm64,  ext: .tar.gz }
+          - { goos: linux,   goarch: arm, goarm: '5', archname: armv5, ext: .tar.gz }
+          - { goos: linux,   goarch: arm, goarm: '6', archname: armv6, ext: .tar.gz }
+          - { goos: linux,   goarch: arm, goarm: '7', archname: armv7, ext: .tar.gz }
+          - { goos: linux,   goarch: mips,     ext: .tar.gz }
+          - { goos: linux,   goarch: mips64,   ext: .tar.gz }
+          - { goos: linux,   goarch: mips64le, ext: .tar.gz }
+          - { goos: linux,   goarch: mipsle,   ext: .tar.gz }
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
 
-      - name: 设置 Go 环境（需要 1.26+ 支持 goroutineleakprofile）
+      - name: 设置 Go 环境
         uses: actions/setup-go@v6
         with:
-          go-version: 'stable' # 当前 stable 为 1.26.x，支持 goroutineleakprofile
+          go-version: 'stable'
 
-      - name: 使用 GOEXPERIMENT=goroutineleakprofile 编译并运行
-        run: |
-          GOEXPERIMENT=goroutineleakprofile go build -trimpath -o cfst_test .
-          # 运行一次简单的测速，结束后检查 goroutineleak profile
-          ./cfst_test -f ip.txt -t 1 -dn 1 -dd -timeout 30 || true
-          # 如果存在 goroutineleak profile，输出统计信息
-          if ls goroutineleak* 1> /dev/null 2>&1; then
-            echo "=== Goroutine Leak Profile ==="
-            go tool pprof -top goroutineleak*
-          else
-            echo "未发现 goroutineleak profile 文件（可能无泄漏或 Go 版本不支持）"
-          fi
+      - name: 交叉编译 + 按目标架构类型检查
         env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm || '' }}
           CGO_ENABLED: '0'
+        shell: bash
+        run: |
+          go vet .
+          go build -trimpath -ldflags="-s -w" \
+            -o "cfst_${{ matrix.goos }}_${{ matrix.archname || matrix.goarch }}${{ matrix.ext == '.zip' && '.exe' || '' }}" .
+
+  # ③ QEMU 用户态模拟运行：在 12 个真实目标架构的运行时下执行全量单元测试
+  #    说明：GitHub 托管 runner 不提供 /dev/kvm（无硬件虚拟化），且单元测试是用户态
+  #    程序，无需全系统模拟；qemu-user-static（用户态指令翻译 + binfmt 注册）可以直接
+  #    运行交叉编译出的测试二进制，等价于把测试跑到目标 CPU 上。
+  #    issue #2 的 32 位对齐 panic 这类"只在真实架构运行时爆发"的 bug 由本 job 暴露
+  #    （task/download_alignment_test.go 的 unsafe.Offsetof 断言在每个架构下都会执行）。
+  qemu-test:
+    name: QEMU 测试 (${{ matrix.archname || matrix.goarch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { goarch: arm64 }
+          - { goarch: arm, goarm: '7', archname: armv7 }
+          - { goarch: arm, goarm: '6', archname: armv6 }
+          - { goarch: arm, goarm: '5', archname: armv5 }
+          - { goarch: '386' }
+          - { goarch: ppc64le }
+          - { goarch: s390x }
+          - { goarch: riscv64 }
+          - { goarch: mips }
+          - { goarch: mipsle }
+          - { goarch: mips64 }
+          - { goarch: mips64le }
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 注册 QEMU 用户态模拟器（binfmt）
+        run: docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
+
+      - name: 设置 Go 环境
+        uses: actions/setup-go@v6
+        with:
+          go-version: 'stable'
+
+      - name: 交叉编译测试二进制并在 QEMU 下运行
+        env:
+          GOOS: linux
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm || '' }}
+          CGO_ENABLED: '0'
+        shell: bash
+        run: |
+          set -e
+          ARCH="${{ matrix.archname || matrix.goarch }}"
+          mkdir -p qemu-bin
+          # 逐包交叉编译测试二进制（go test -c 只支持单包；根包无测试文件自动跳过）
+          for pkg in ./task ./utils ./pkg/update; do
+            name="$(echo "$pkg" | tr '/.' '_')"
+            go test -c -o "qemu-bin/t_${ARCH}_${name}" "$pkg"
+          done
+          # binfmt 已注册 qemu-user：直接执行即由对应 qemu-<arch> 解释运行
+          for exe in qemu-bin/t_${ARCH}_*; do
+            echo "=== 运行 $exe ==="
+            timeout 600 "$exe"
+          done
+
+  # ④ Goroutine 泄漏检测（Go 1.27+）
+  #    历史：旧 job 用 GOEXPERIMENT=goroutineleakprofile 编译，该实验名在 Go 1.27 已删除
+  #    （profile 转正为 runtime/pprof GA 特性），且旧 job 假设运行时会在当前目录自动落盘
+  #    goroutineleak* 文件——该假设不成立，即使 Go 版本正确也永远检测不到。
+  #    现改为进程内断言（task/goroutineleak_test.go）：mock 测速地址跑完整测速流程，
+  #    双 GC 后断言 goroutineleak profile 样本数为 0；低版本 Go 下自动跳过。
+  goroutineleak:
+    name: Goroutine 泄漏检测 (Go 1.27+)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 设置 Go 环境
+        uses: actions/setup-go@v6
+        with:
+          go-version: 'stable'
+
+      - name: 运行泄漏检测测试
+        run: go test -tags leaktest -run TestGoroutineLeakProfile -v ./task/
