@@ -129,9 +129,14 @@ type UpdateInfo struct {
 }
 
 // CheckUpdate 检查远端 version.txt，单次请求最长 10s。
-// 依次尝试：代理前缀 URL → GitHub 直连（任一成功即返回），
-// 仅接受 HTTP 200 且内容形如 "vX.Y.Z..." 的响应，
-// 避免把代理错误页当成版本号，也避免把网络失败误报成"已是最新"。
+// 遍历所有候选信道（代理前缀 URL → GitHub 直连）并取其中最新的版本号，
+// 仅接受 HTTP 200 且内容形如 "vX.Y.Z..." 的响应，避免把代理错误页当成版本号。
+//
+// 信道取最新（而非首个成功即返回）的原因（U-2，mod-3.8 实测发现）：
+// 加速代理对 raw 内容存在缓存——发布 v2.3.5-mod-3.8 后直连 GitHub 已返回新版本号，
+// 代理仍长时间返回旧值。若「代理成功即返回」，默认走代理的大陆用户将迟迟收不到
+// 更新提示。对全部可达信道取 max 后，任一信道到达最新即可正确提示；
+// 全部失败时才返回 CheckFailed（绝不把检查失败误报成"已是最新"）。
 func CheckUpdate(currentVersion string) (CheckStatus, error) {
 	localVersion = currentVersion
 	client := &http.Client{Timeout: 10 * time.Second}
@@ -144,21 +149,27 @@ func CheckUpdate(currentVersion string) (CheckStatus, error) {
 	candidates = append(candidates, versionAPIURL)
 
 	var lastErr error
+	newest := "" // 所有信道中最新（max）的版本号
 	for _, url := range candidates {
 		v, err := fetchVersion(client, url)
 		if err != nil {
 			lastErr = err
 			continue
 		}
-		// 逐段数字比较版本方向：仅当远端比本地新时才提示更新，
-		// 修复此前「仅判断字符串不同即提示更新」导致的本地较新却被要求降级的问题
-		if compareVersions(currentVersion, v) >= 0 {
-			return CheckUpToDate, nil
+		if newest == "" || compareVersions(newest, v) < 0 {
+			newest = v
 		}
-		LatestVersion = v
-		return CheckHasUpdate, nil
 	}
-	return CheckFailed, lastErr
+	if newest == "" {
+		return CheckFailed, lastErr
+	}
+	// 逐段数字比较版本方向：仅当远端比本地新时才提示更新，
+	// 修复此前「仅判断字符串不同即提示更新」导致的本地较新却被要求降级的问题
+	if compareVersions(currentVersion, newest) >= 0 {
+		return CheckUpToDate, nil
+	}
+	LatestVersion = newest
+	return CheckHasUpdate, nil
 }
 
 // fetchVersion 下载并校验远端版本号内容
