@@ -56,7 +56,11 @@ func TestGoroutineLeakProfile(t *testing.T) {
 		oldPortMap[k] = v
 	}
 
-	IPText = "127.0.0.1:" + strconv.Itoa(port) + ",127.0.0.1:9" // 第一个打中 mock，第二个快速失败（覆盖 failCount 路径）
+	// 注意必须用不同 IP：IPPortMap/IPPortFromUser 以 IP 字符串为键，
+	// 若两个条目同 IP（如都是 127.0.0.1），后一条目的端口会覆盖前一条目，
+	// 导致两个目标都拨到 :9 被拒（CI 首轮泄漏检测失败的根因）。
+	// 127.0.0.1:<mock端口> 打中 mock；127.0.0.2:9 快速失败（覆盖 failCount 路径）
+	IPText = "127.0.0.1:" + strconv.Itoa(port) + ",127.0.0.2:9"
 	URL, DURL = srv.URL, srv.URL
 	Httping = false
 	PingTimes = 1

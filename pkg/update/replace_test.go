@@ -9,6 +9,7 @@ package update
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -51,6 +52,11 @@ func TestWriteNewFileExclusiveRetriesStale(t *testing.T) {
 
 // S-2：世界可写目录拒绝自动更新（本地提权面，宁可让用户手动更新）
 func TestReplaceBinaryRejectsWorldWritableDir(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		// Windows 的 FileMode 权限位是模拟值（目录恒 777），chmod 断言无意义；
+		// 生产代码的 isWorldWritableDir 调用点本就有 !IsWindows() 守卫
+		t.Skip("POSIX 权限模型用例，仅 POSIX 平台有意义")
+	}
 	dir := t.TempDir()
 	if err := os.Chmod(dir, 0o777); err != nil {
 		t.Skip("无法 chmod（可能是特殊文件系统）", err)
@@ -72,6 +78,11 @@ func TestReplaceBinaryRejectsWorldWritableDir(t *testing.T) {
 
 // S-2：正常目录下 replaceBinary 原子替换成功
 func TestReplaceBinarySuccess(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		// Windows 下目录权限位恒 777，isWorldWritableDir 对任意目录返回 true，
+		// replaceBinary 会正确拒绝（生产路径仅 POSIX 调用），该用例仅 POSIX 有意义
+		t.Skip("POSIX 权限模型用例，仅 POSIX 平台有意义")
+	}
 	dir := t.TempDir()
 	cur := filepath.Join(dir, "cfst")
 	newf := filepath.Join(dir, "new")
@@ -92,6 +103,10 @@ func TestReplaceBinarySuccess(t *testing.T) {
 
 // S-2：世界可写目录判定（/tmp 1777 应判定为可写；普通 0755 目录不判定）
 func TestIsWorldWritableDir(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		// 依赖 /tmp(1777) 与 POSIX 目录权限位；Windows 下 /tmp 不存在且权限位为模拟值
+		t.Skip("POSIX 权限模型用例，仅 POSIX 平台有意义")
+	}
 	if !isWorldWritableDir("/tmp") {
 		t.Error("/tmp (1777) 应判定为世界可写")
 	}

@@ -90,10 +90,14 @@ jobs:
 
   # ③ QEMU 用户态模拟运行：在 12 个真实目标架构的运行时下执行全量单元测试
   #    说明：GitHub 托管 runner 不提供 /dev/kvm（无硬件虚拟化），且单元测试是用户态
-  #    程序，无需全系统模拟；qemu-user-static（用户态指令翻译 + binfmt 注册）可以直接
-  #    运行交叉编译出的测试二进制，等价于把测试跑到目标 CPU 上。
-  #    issue #2 的 32 位对齐 panic 这类"只在真实架构运行时爆发"的 bug 由本 job 暴露
-  #    （task/download_alignment_test.go 的 unsafe.Offsetof 断言在每个架构下都会执行）。
+  #    程序，无需全系统模拟；这里安装 qemu-user-static 并显式指定解释器运行
+  #    交叉编译出的测试二进制，等价于把测试跑到目标 CPU 上。
+  #    历史教训（首轮 CI）：曾用 binfmt 自动路由，但 mips o32/n32/n64 共享 ELF 头
+  #    前缀且 multiarch 镜像按字母序注册，mipsn32 晚于 mips 注册而掩码重叠，
+  #    o32 二进制被路由到 qemu-mipsn32 报 Invalid ELF（mips64 因 ELFCLASS64
+  #    魔数不同幸免）。显式调用 qemu-<arch>-static 彻底规避魔数遮蔽问题。
+  #    issue #2 的 32 位对齐 panic 这类「只在真实架构运行时爆发」的 bug 由本 job
+  #    暴露（task/download_alignment_test.go 的 unsafe.Offsetof 断言每个架构都执行）。
   qemu-test:
     name: QEMU 测试 (${{ matrix.archname || matrix.goarch }})
     runs-on: ubuntu-latest
@@ -102,24 +106,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { goarch: arm64 }
-          - { goarch: arm, goarm: '7', archname: armv7 }
-          - { goarch: arm, goarm: '6', archname: armv6 }
-          - { goarch: arm, goarm: '5', archname: armv5 }
-          - { goarch: '386' }
-          - { goarch: ppc64le }
-          - { goarch: s390x }
-          - { goarch: riscv64 }
-          - { goarch: mips }
-          - { goarch: mipsle }
-          - { goarch: mips64 }
-          - { goarch: mips64le }
+          - { goarch: arm64, qemu: aarch64 }
+          - { goarch: arm, goarm: '7', archname: armv7, qemu: arm }
+          - { goarch: arm, goarm: '6', archname: armv6, qemu: arm }
+          - { goarch: arm, goarm: '5', archname: armv5, qemu: arm }
+          - { goarch: '386', qemu: i386 }
+          - { goarch: ppc64le, qemu: ppc64le }
+          - { goarch: s390x, qemu: s390x }
+          - { goarch: riscv64, qemu: riscv64 }
+          - { goarch: mips,     qemu: mips }
+          - { goarch: mipsle,   qemu: mipsel }
+          - { goarch: mips64,   qemu: mips64 }
+          - { goarch: mips64le, qemu: mips64el }
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
 
-      - name: 注册 QEMU 用户态模拟器（binfmt）
-        run: docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
+      - name: 安装 QEMU 用户态模拟器
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-user-static
 
       - name: 设置 Go 环境
         uses: actions/setup-go@v6
@@ -136,16 +142,17 @@ jobs:
         run: |
           set -e
           ARCH="${{ matrix.archname || matrix.goarch }}"
+          QEMU="${{ matrix.qemu }}"
           mkdir -p qemu-bin
-          # 逐包交叉编译测试二进制（go test -c 只支持单包；根包无测试文件自动跳过）
+          # 逐包交叉编译测试二进制（go test -c 只支持单包）
           for pkg in ./task ./utils ./pkg/update; do
             name="$(echo "$pkg" | tr '/.' '_')"
             go test -c -o "qemu-bin/t_${ARCH}_${name}" "$pkg"
           done
-          # binfmt 已注册 qemu-user：直接执行即由对应 qemu-<arch> 解释运行
+          # 显式指定解释器运行，不依赖 binfmt 自动路由
           for exe in qemu-bin/t_${ARCH}_*; do
             echo "=== 运行 $exe ==="
-            timeout 600 "$exe"
+            timeout 600 "qemu-${QEMU}-static" "$exe"
           done
 
   # ④ Goroutine 泄漏检测（Go 1.27+）
