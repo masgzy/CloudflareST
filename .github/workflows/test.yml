@@ -143,6 +143,10 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
           GOARM: ${{ matrix.goarm || '' }}
           CGO_ENABLED: '0'
+          # 异步抢占依赖信号，在 qemu-user 模拟下会触发 Go 运行时已知问题
+          # （386 首轮实测 "fatal: bad g in signal handler"，见 golang/go#48045 类）；
+          # 这些用例为纯逻辑测试、单线程为主，关闭异步抢占对正确性无影响
+          GODEBUG: asyncpreemptoff=1
         shell: bash
         run: |
           set -e
