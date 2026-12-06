@@ -122,10 +122,15 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v7
 
-      - name: 安装 QEMU 用户态模拟器
+      - name: 提取 QEMU 用户态模拟器（来自 multiarch 官方镜像）
+        # 说明：runner 的 apt 源无 qemu-user-static 候选包（首轮实测
+        # "no installation candidate"），改从 multiarch/qemu-user-static 镜像
+        # 直接拷出静态解释器二进制，配合下方显式调用，不注册 binfmt、无特权
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user-static
+          mkdir -p qemu-interp
+          docker run --rm --entrypoint sh -v "$PWD/qemu-interp:/out" \
+            multiarch/qemu-user-static -c 'cp /usr/bin/qemu-*-static /out/'
+          ls qemu-interp | head -40
 
       - name: 设置 Go 环境
         uses: actions/setup-go@v6
@@ -152,7 +157,7 @@ jobs:
           # 显式指定解释器运行，不依赖 binfmt 自动路由
           for exe in qemu-bin/t_${ARCH}_*; do
             echo "=== 运行 $exe ==="
-            timeout 600 "qemu-${QEMU}-static" "$exe"
+            timeout 600 "./qemu-interp/qemu-${QEMU}-static" "$exe"
           done
 
   # ④ Goroutine 泄漏检测（Go 1.27+）
