@@ -7,7 +7,7 @@
 # --------------------------------------------------------------
 
 # 清理历史残留
-rm -f -- result4.csv result6.csv
+rm -f -- result4.csv result6.csv || exit 1
 # DNSPod API 凭据
 dnspod_token="${API_TOKEN}"
 dnspod_domain="${DOMAIN}"
@@ -55,7 +55,7 @@ DNSEOF
 }
 
 # 运行 CFST v4
-./cfst -f ip.txt -n 500 -o result4.csv
+./cfst -f ip.txt -n 500 -o result4.csv || exit 1
 
 # 读取 CSV 文件并提取优选 IPv4 地址
 preferred_ipv4=$(awk -F, 'NR==2 {print $1}' result4.csv)
@@ -85,7 +85,7 @@ else
 fi
 
 # 运行 CFST v6
-./cfst -f ipv6.txt -n 500 -o result6.csv
+./cfst -f ipv6.txt -n 500 -o result6.csv || exit 1
 
 # 读取 CSV 文件并提取优选 IPv6 地址
 preferred_ipv6=$(awk -F, 'NR==2 {print $1}' result6.csv)

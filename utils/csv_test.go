@@ -2,6 +2,8 @@ package utils
 
 import (
 	"bytes"
+	"encoding/csv"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -152,3 +154,34 @@ func TestExportCsvWriteError(t *testing.T) {
 		t.Error("ExportCsv 写入不可写路径期望返回 error，实际无错")
 	}
 }
+
+func TestFilterDelayLargeUpperBound(t *testing.T) {
+	oldMin, oldMax := InputMinDelay, InputMaxDelay
+	defer func() { InputMinDelay, InputMaxDelay = oldMin, oldMax }()
+	InputMinDelay, InputMaxDelay = time.Second, 10*time.Second
+	data := PingDelaySet{
+		makeData("1.1.1.1", 4, 4, time.Millisecond, 0),
+		makeData("1.1.1.2", 4, 4, time.Second, 0),
+		makeData("1.1.1.3", 4, 4, 10*time.Second, 0),
+		makeData("1.1.1.4", 4, 4, 11*time.Second, 0),
+	}
+	got := data.FilterDelay()
+	if len(got) != 2 || got[0].Delay != InputMinDelay || got[1].Delay != InputMaxDelay {
+		t.Fatalf("期望只保留上下界内的两条记录，实际为 %v", got)
+	}
+}
+
+func TestWriteCSVFlushError(t *testing.T) {
+	var dst bytes.Buffer
+	w := csv.NewWriter(&dst)
+	if err := writeCSV(w, nil); err != nil || dst.Len() == 0 {
+		t.Fatalf("表头写入失败: %v", err)
+	}
+	if err := writeCSV(csv.NewWriter(failingWriter{}), nil); err == nil {
+		t.Fatal("未返回缓冲区刷新错误")
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, io.ErrShortWrite }

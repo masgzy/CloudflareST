@@ -8,7 +8,11 @@
 Setlocal Enabledelayedexpansion
 
 :: 这里可以自己添加、修改 CFST 的运行参数，echo.| 的作用是自动回车退出程序（不再需要加上 -p 0 参数了）
+if exist "result_ddns.txt\" exit /b 1
+if exist "result_ddns.txt" del /q "result_ddns.txt"
+if exist "result_ddns.txt" exit /b 1
 echo.|cfst.exe -o "result_ddns.txt"
+if errorlevel 1 exit /b 1
 
 :: 判断结果文件是否存在，如果不存在说明结果为 0
 if not exist result_ddns.txt (

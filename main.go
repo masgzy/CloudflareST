@@ -394,15 +394,14 @@ func main() {
 	pingData = task.TestGetColo(pingData)
 	// 开始下载测速
 	speedData := task.TestDownloadSpeed(pingData)
-	// 输出文件；失败不终止进程（B-4）：测速结果仍完整打印在终端不丢失，
-	// 仅以非零退出码让脚本调用方感知写文件失败
 	csvErr := utils.ExportCsv(speedData)
-	speedData.Print() // 打印结果
-	endPrint()        // 根据情况选择退出方式（针对 Windows）
+	speedData.Print()
 	if csvErr != nil {
 		utils.Error("%v", csvErr)
+		endPrint()
 		os.Exit(1)
 	}
+	endPrint()
 }
 
 // 根据情况选择退出方式（针对 Windows）

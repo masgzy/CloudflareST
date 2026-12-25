@@ -13,9 +13,11 @@ _UPDATE() {
 	BESTIP=""
 	BESTIP_IPV6="::"
 	# 这里可以自己添加、修改 CFST 的运行参数
-	./cfst -o "result_hosts.txt"
+	rm -f -- "result_hosts.txt" || exit 1
+	./cfst -o "result_hosts.txt" || exit 1
 	# 需要测速 IPv6 请取消注释
-	#./cfst -o "result_hosts_ipv6.txt" -f ipv6.txt
+	#rm -f -- "result_hosts_ipv6.txt" || exit 1
+	#./cfst -o "result_hosts_ipv6.txt" -f ipv6.txt || exit 1
 
 	# 如果需要 "找不到满足条件的 IP 就一直循环测速下去"，那么可以将下面的两个 exit 0 改为 _UPDATE 即可
 	[[ ! -e "result_hosts.txt" ]] && echo "CFST 测速结果 IP 数量为 0，跳过下面步骤..." && exit 0

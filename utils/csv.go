@@ -130,20 +130,34 @@ func ExportCsv(data []CloudflareIPData) error {
 	}
 	fp, err := os.Create(Output)
 	if err != nil {
-		// 不再直接终止进程（B-4）：测速结果即将打印在终端，由调用方决定如何处理
-		return fmt.Errorf("创建结果文件 [%s] 失败：%v（测速结果已打印在终端，未丢失）", Output, err)
+		return fmt.Errorf("创建结果文件 [%s] 失败：%w", Output, err)
 	}
-	defer fp.Close()
 	// 写入 UTF-8 BOM，确保 Excel 直接打开时中文表头不乱码
-	if _, err := fp.WriteString("\xEF\xBB\xBF"); err != nil {
-		return fmt.Errorf("写入结果文件 [%s] 失败：%v（测速结果已打印在终端，未丢失）", Output, err)
+	if _, err = fp.WriteString("\xEF\xBB\xBF"); err == nil {
+		err = writeCSV(csv.NewWriter(fp), data)
 	}
-	w := csv.NewWriter(fp) //创建一个新的写入文件流
-	_ = w.Write([]string{"IP 地址", "已发送", "已接收", "丢包率", "平均延迟", "下载速度(MB/s)", "地区码"})
-	_ = w.WriteAll(convertToString(data))
-	w.Flush()
+	closeErr := fp.Close()
+	if err != nil {
+		return fmt.Errorf("写入结果文件 [%s] 失败：%w", Output, err)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("关闭结果文件 [%s] 失败：%w", Output, closeErr)
+	}
 	fmt.Printf("\n完整测速结果已写入 %v 文件，可使用记事本/表格软件查看。\n", Output)
 	return nil
+}
+
+func writeCSV(w *csv.Writer, data []CloudflareIPData) error {
+	if err := w.Write([]string{"IP 地址", "已发送", "已接收", "丢包率", "平均延迟", "下载速度(MB/s)", "地区码"}); err != nil {
+		return err
+	}
+	for i := range data {
+		if err := w.Write(data[i].toString()); err != nil {
+			return err
+		}
+	}
+	w.Flush()
+	return w.Error()
 }
 
 func convertToString(data []CloudflareIPData) [][]string {
@@ -159,9 +173,6 @@ type PingDelaySet []CloudflareIPData
 
 // 延迟条件过滤
 func (s PingDelaySet) FilterDelay() (data PingDelaySet) {
-	if InputMaxDelay > maxDelay || InputMinDelay < minDelay { // 当输入的延迟条件不在默认范围内时，不进行过滤
-		return s
-	}
 	if InputMaxDelay == maxDelay && InputMinDelay == minDelay { // 当输入的延迟条件为默认值时，不进行过滤
 		return s
 	}
