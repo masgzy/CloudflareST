@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin
 export PATH
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || exit 1
+cd "$SCRIPT_DIR" || exit 1
 # --------------------------------------------------------------
 #	项目: CloudflareSpeedTest 自动更新 Hosts
 #	版本: 1.0.4
@@ -10,29 +10,19 @@ cd "$SCRIPT_DIR"
 #	项目: https://github.com/XIU2/CloudflareSpeedTest
 # --------------------------------------------------------------
 
-_CHECK() {
-	while true
-		do
-		if [[ ! -e "nowip_hosts.txt" ]]; then
-			echo -e "该脚本的作用为 CFST 测速后获取最快 IP 并替换 Hosts 中的 Cloudflare CDN IP。\n使用前请先阅读：https://github.com/XIU2/CloudflareSpeedTest/issues/42#issuecomment-768273848"
-			echo -e "第一次使用，请先将 Hosts 中所有 Cloudflare CDN IP 统一改为一个 IP。"
-			read -e -p "输入该 Cloudflare CDN IP 并回车（后续不再需要该步骤）：" NOWIP
-			if [[ ! -z "${NOWIP}" ]]; then
-				echo ${NOWIP} > nowip_hosts.txt
-				break
-			else
-				echo "该 IP 不能是空！"
-			fi
-		else
-			break
-		fi
-	done
-}
-
 _UPDATE() {
-	echo -e "开始测速..."
-	NOWIP=$(head -1 nowip_hosts.txt)
+	if [[ -e nowip_hosts.txt ]]; then
+		NOWIP=$(head -n 1 nowip_hosts.txt) || exit 1
+	else
+		echo "第一次使用，请先将 Hosts 中所有 Cloudflare CDN IP 统一改为一个 IP。"
+		read -r -p "输入该 Cloudflare CDN IP 并回车：" NOWIP || exit 1
+	fi
+	if [[ ! "$NOWIP" =~ ^[0-9A-Fa-f:.]+$ ]]; then
+		echo "[错误] 请检查旧 IP 和 nowip_hosts.txt。" >&2
+		exit 1
+	fi
 
+	echo "开始测速..."
 	# 这里可以自己添加、修改 CFST 的运行参数
 	rm -f -- "result_hosts.txt" || exit 1
 	./cfst -o "result_hosts.txt" || exit 1
@@ -46,32 +36,46 @@ _UPDATE() {
 	#[[ $(cat result_hosts.txt|wc -l) > 11 ]] && echo "CFST 测速结果没有找到一个完全满足条件的 IP，重新测速..." && _UPDATE
 
 
-	BESTIP=$(sed -n "2,1p" result_hosts.txt | awk -F, '{print $1}')
-	if [[ -z "${BESTIP}" ]]; then
+	BESTIP=$(awk -F, 'NR == 2 {print $1; exit}' result_hosts.txt) || exit 1
+	if [[ -z "$BESTIP" ]]; then
 		echo "CFST 测速结果 IP 数量为 0，跳过下面步骤..."
 		exit 0
 	fi
-	echo ${BESTIP} > nowip_hosts.txt
-	echo -e "\n旧 IP 为 ${NOWIP}\n新 IP 为 ${BESTIP}\n"
-
-	echo "开始备份 Hosts 文件（hosts_backup）..."
-	\cp -f /etc/hosts /etc/hosts_backup
-
-	# 新旧 IP 均做格式校验（I-2）：nowip_hosts.txt 损坏或被写入正则元字符时直接中止，
-	# 避免 sed 表达式被破坏（IP 仅含数字/点/冒号/hex 字母，白名单足够）
-	if [[ ! "${NOWIP}" =~ ^[0-9A-Fa-f:.]+$ ]]; then
-		echo -e "[错误] 旧 IP（${NOWIP}）格式非法，已中止替换 Hosts（请检查 nowip_hosts.txt）！"
+	# -sp 或输入自带端口时，CSV 使用 IPv4:端口 或 [IPv6]:端口。
+	# Hosts 只接受地址，不能按最后一个冒号切分裸 IPv6。
+	local v4port='^([0-9.]+):[0-9]+$'
+	local v6port='^\[([0-9A-Fa-f:.]+)\]:[0-9]+$'
+	if [[ "$BESTIP" =~ $v4port || "$BESTIP" =~ $v6port ]]; then
+		BESTIP=${BASH_REMATCH[1]}
+	fi
+	if [[ ! "$BESTIP" =~ ^[0-9A-Fa-f:.]+$ ]]; then
+		echo "[错误] 新 IP（$BESTIP）格式非法，已中止替换 Hosts！" >&2
 		exit 1
 	fi
-	if [[ ! "${BESTIP}" =~ ^[0-9A-Fa-f:.]+$ ]]; then
-		echo -e "[错误] 新 IP（${BESTIP}）格式非法，已中止替换 Hosts！"
+
+	# 只匹配首列完整地址，保留缩进、主机名及注释。
+	escaped_ip=${NOWIP//./\\.}
+	pattern="^([[:blank:]]*)${escaped_ip}([[:blank:]]+)"
+	if ! grep -Eq "$pattern" /etc/hosts; then
+		echo "[错误] 未能在 Hosts 地址列找到 $NOWIP，未更新。" >&2
 		exit 1
 	fi
-	echo -e "开始替换..."
-	# 变量加双引号并用 | 分隔符：点号不再被当正则、IP 含 / 时不会破坏表达式（I-2）
-	sed -i "s|${NOWIP}|${BESTIP}|g" /etc/hosts
-	echo -e "完成..."
+
+	state=$(mktemp ./nowip_hosts.txt.XXXXXX) || exit 1
+	trap 'rm -f "$state"' EXIT
+	printf '%s\n' "$BESTIP" > "$state" || exit 1
+	if [[ "$NOWIP" != "$BESTIP" ]]; then
+		# GNU 和 BSD sed 均支持带备份后缀的 -i。
+		if [[ -d /etc/hosts_backup ]] || ! sed -E -i_backup "s|$pattern|\1${BESTIP}\2|" /etc/hosts; then
+			echo "[错误] 备份或替换 Hosts 失败，未更新 IP 记录。" >&2
+			exit 1
+		fi
+	fi
+	if ! mv -f "$state" nowip_hosts.txt; then
+		echo "[错误] Hosts 当前地址为 $BESTIP，请同步 nowip_hosts.txt。" >&2
+		exit 1
+	fi
+	echo "完成。旧 IP 为 $NOWIP，新 IP 为 $BESTIP。"
 }
 
-_CHECK
 _UPDATE
