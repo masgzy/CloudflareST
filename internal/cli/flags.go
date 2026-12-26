@@ -23,6 +23,7 @@ package cli
 import (
 	"flag"
 	"io"
+	"strings"
 
 	"github.com/masgzy/CloudflareST/task"
 	"github.com/masgzy/CloudflareST/utils"
@@ -104,7 +105,15 @@ func newFlags(o *options) *flag.FlagSet {
 	fs.StringVar(&o.theme, "theme", "auto", "Catppuccin 主题：auto 根据 COLORFGBG 选择（未知时用 mocha），也可指定 mocha 或 latte。")
 	fs.StringVar(&o.color, "color", "auto", "颜色模式，auto 自动检测终端，always 强制开启，never 关闭。")
 	fs.BoolVar(&o.help, "h", false, "显示帮助说明")
-	fs.BoolVar(&o.help, "help", false, "显示帮助说明")
+	for _, group := range sections {
+		for _, item := range group.flags {
+			if item.name != item.long {
+				f := fs.Lookup(item.name)
+				// 复用同一 Value，保留布尔开关、默认值和重复参数的解析顺序。
+				fs.Var(f.Value, item.long, f.Usage)
+			}
+		}
+	}
 	return fs
 }
 
@@ -118,8 +127,17 @@ func Parse(args []string, version string) (bool, int) {
 		return false, 2
 	}
 	if parseErr != nil {
-		utils.Error("%v", parseErr)
-		utils.Tip("使用 [-h] 查看帮助。")
+		const unknown = "flag provided but not defined: -"
+		if strings.HasPrefix(parseErr.Error(), unknown) {
+			name := strings.TrimPrefix(parseErr.Error(), unknown)
+			utils.Error("未知参数：%q", name)
+			if suggestion := suggestFlag(name); suggestion != "" {
+				utils.Tip("是否想输入 %s？", suggestion)
+			}
+		} else {
+			utils.Error("%v", parseErr)
+		}
+		utils.Tip("使用 --help 或 -h 查看帮助。")
 		return false, 2
 	}
 	if o.help {
@@ -131,6 +149,13 @@ func Parse(args []string, version string) (bool, int) {
 	}
 	set := make(map[string]bool)
 	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
+	for _, group := range sections {
+		for _, item := range group.flags {
+			if set[item.long] {
+				set[item.name] = true
+			}
+		}
+	}
 	if err := o.validate(set); err != nil {
 		utils.Error("%v", err)
 		return false, 1

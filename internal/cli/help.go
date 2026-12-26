@@ -28,56 +28,67 @@ import (
 	"github.com/masgzy/CloudflareST/utils"
 )
 
-type optionExample struct{ name, value string }
+type optionExample struct{ name, long, value string }
 
+// 帮助分组同时定义别名。已有的单词参数（如 ip）由 flag 原生支持双横线。
 var sections = []struct {
 	title string
 	flags []optionExample
 }{
-	{"目标参数", []optionExample{
-		{"f", "default"},
-		{"ip", "1.1.1.1,2.2.2.2/24,2606:4700::/32"},
-		{"ipv6", ""},
-		{"url", "default"},
-		{"durl", "https://download.parallels.com/.../ParallelsDesktop-15.1.5-47309.dmg"},
-		{"tp", "default"},
+	{"输入与采样", []optionExample{
+		{"ip", "ip", "192.0.2.1,192.0.2.2"},
+		{"f", "ip-file", "default"},
+		{"ipv6", "ipv6", ""},
+		{"qn", "sample-count", "1000"},
+		{"allip", "all-ipv4", ""},
 	}},
-	{"测试参数", []optionExample{
-		{"n", "default"},
-		{"t", "default"},
-		{"tn", "default"},
-		{"dn", "default"},
-		{"dt", "default"},
-		{"httping", ""},
-		{"httping-code", "200"},
-		{"cfcolo", "HKG,KHH,NRT,LAX,SEA,SJC,FRA,MAD"},
-		{"dd", ""},
-		{"getcolo", ""},
-		{"allip", ""},
-		{"qn", "1000"},
-		{"pi", "default"},
-		{"intf", "eth0"},
-		{"timeout", "3600"},
+	{"网络与运行控制", []optionExample{
+		{"tp", "port", "default"},
+		{"intf", "interface", "eth0"},
+		{"timeout", "timeout", "3600"},
 	}},
-	{"过滤参数", []optionExample{
-		{"tl", "200"},
-		{"tll", "40"},
-		{"tlr", "0.2"},
-		{"sl", "5"},
+	{"延迟测速", []optionExample{
+		{"n", "concurrency", "default"},
+		{"t", "ping-count", "default"},
+		{"pi", "ping-interval", "200"},
+		{"tn", "ping-target", "300"},
+		{"httping", "http-ping", ""},
+		{"url", "ping-url", "default"},
+		{"httping-code", "http-status", "200"},
+		{"getcolo", "get-colo", ""},
 	}},
-	{"结果参数", []optionExample{
-		{"p", "default"},
-		{"o", "default"},
-		{"sp", ""},
-		{"zs", ""},
+	{"下载测速", []optionExample{
+		{"dn", "download-count", "default"},
+		{"dt", "download-time", "default"},
+		{"durl", "download-url", "https://example.org/file"},
+		{"dd", "no-download", ""},
 	}},
-	{"其他参数", []optionExample{
-		{"debug", ""},
-		{"v", ""},
-		{"theme", "default"},
-		{"color", "default"},
-		{"h", ""},
+	{"过滤条件", []optionExample{
+		{"tl", "max-latency", "200"},
+		{"tll", "min-latency", "40"},
+		{"tlr", "max-loss-rate", "0.2"},
+		{"sl", "min-speed", "5"},
+		{"cfcolo", "colo", "HKG,NRT"},
 	}},
+	{"结果与输出", []optionExample{
+		{"p", "print-count", "default"},
+		{"o", "output", "default"},
+		{"sp", "show-port", ""},
+		{"zs", "z-score", ""},
+		{"theme", "theme", "default"},
+		{"color", "color", "default"},
+	}},
+	{"帮助与诊断", []optionExample{
+		{"h", "help", ""},
+		{"v", "version", ""},
+		{"debug", "debug", ""},
+	}},
+}
+
+var examples = []struct{ label, command string }{
+	{"仅测试延迟，不下载", "cfst --no-download --max-latency 200"},
+	{"指定 IP 文件并保存结果", "cfst --ip-file ip.txt --output results.csv"},
+	{"筛选下载速度至少为 5 MB/s 的 IP", "cfst --max-latency 200 --min-speed 5 --download-count 10"},
 }
 
 func printHelp(fs *flag.FlagSet, version string) {
@@ -86,6 +97,13 @@ func printHelp(fs *flag.FlagSet, version string) {
 	fmt.Println(t.Body.Render("测量 IPv4 / IPv6 延迟和下载速度。基于 XIU2/CloudflareSpeedTest，按 GPL-3.0 开源。"))
 	fmt.Println(t.Path.Render("https://github.com/masgzy/CloudflareST"))
 	fmt.Println(t.Info.Render("用法"), t.Keyword.Render("cfst [参数]"))
+	fmt.Println(t.Body.Render("长参数和原参数可混用，同一参数以最后一次为准。"))
+	fmt.Println()
+	fmt.Println(t.Title.Render("常用示例"))
+	for _, ex := range examples {
+		fmt.Println("  " + t.Body.Render("# "+ex.label))
+		fmt.Println("  " + t.Keyword.Render(ex.command))
+	}
 	for _, section := range sections {
 		fmt.Println()
 		fmt.Println(t.Title.Render(section.title))
@@ -102,7 +120,7 @@ func printHelp(fs *flag.FlagSet, version string) {
 			case "theme", "color", "cfcolo", "intf":
 				style = t.Keyword
 			}
-			line := "  " + t.Keyword.Render("-"+item.name)
+			line := "  " + t.Keyword.Render("-"+item.name+", --"+item.long)
 			if example != "" {
 				line += " " + style.Render(example)
 			}

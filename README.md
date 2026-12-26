@@ -1,7 +1,6 @@
 # CloudflareST
 
-**本项目基于开源项目[XIU2/CloudflareSpeedTest](https://github.com/XIU2/CloudflareSpeedTest) 修改。
-感谢原作者[XIU2](https://github.com/XIU2/)的贡献**
+CloudflareST 是一款命令行测速工具，用于比较 Cloudflare 节点的延迟、丢包率和下载速度。项目基于 [XIU2/CloudflareSpeedTest](https://github.com/XIU2/CloudflareSpeedTest) 修改，感谢原作者 [XIU2](https://github.com/XIU2/) 的贡献。
 
 [![Go Version](https://img.shields.io/github/go-mod/go-version/masgzy/CloudflareST.svg?style=flat-square&label=Go&color=00ADD8&logo=go)](https://github.com/masgzy/CloudflareST)
 [![Release Version](https://img.shields.io/github/v/release/masgzy/CloudflareST.svg?style=flat-square&label=Release&color=00ADD8&logo=github)](https://github.com/masgzy/CloudflareST/releases/latest)
@@ -9,48 +8,65 @@
 [![GitHub Star](https://img.shields.io/github/stars/masgzy/CloudflareST.svg?style=flat-square&label=Star&color=00ADD8&logo=github)](https://github.com/masgzy/CloudflareST)
 [![GitHub Fork](https://img.shields.io/github/forks/masgzy/CloudflareST.svg?style=flat-square&label=Fork&color=00ADD8&logo=github)](https://github.com/masgzy/CloudflareST)
 
-当然了，本项目也支持对 **`其他 CDN / 多个解析 IP 的网站`** 延迟测速，但相对应的下载测速地址需自行寻找。
+本工具也支持对其他 CDN 或解析到多个 IP 地址的网站进行延迟测速。如需测试下载速度，请自行提供与目标 CDN 或网站匹配的下载地址。
 
 > [!IMPORTANT]
-> Cloudflare CDN 已**明文禁止代理**方式使用，对于**代理套 CDN** 的自行承担风险，请勿过度依赖 [#382](https://github.com/XIU2/CloudflareSpeedTest/discussions/382) [#383](https://github.com/XIU2/CloudflareSpeedTest/discussions/383)
+> 使用 Cloudflare CDN 时，请遵守其服务条款。通过 CDN 转发代理流量可能违反相关规定，请自行评估风险。相关讨论：[#382](https://github.com/XIU2/CloudflareSpeedTest/discussions/382)、[#383](https://github.com/XIU2/CloudflareSpeedTest/discussions/383)。
 
 
 ## \# 关于本项目
 
-**本项目基于以下开源项目：**
+**项目来源与参考**
 
-- [XIU2/CloudflareSpeedTest](https://github.com/XIU2/CloudflareSpeedTest) — 核心基础，基于其 Go 版本修改
+- [XIU2/CloudflareSpeedTest](https://github.com/XIU2/CloudflareSpeedTest) — 本项目以其 Go 版本为基础
 - [GuangYu-yu/CloudflareST-Rust](https://github.com/GuangYu-yu/CloudflareST-Rust) — 功能与设计参考
 - [aspnmy/CloudflareSpeedTest](https://github.com/aspnmy/CloudflareSpeedTest) — 性能对标参考（[#650](https://github.com/XIU2/CloudflareSpeedTest/discussions/650)），无直接代码贡献
 
 > [!NOTE]
-> 本项目 `go.mod` 的 module 名已在 v2.3.5-mod-3.1 改为 `github.com/masgzy/CloudflareST`，现在可以直接 `go install github.com/masgzy/CloudflareST@latest` 安装；也可以通过 [Releases](https://github.com/masgzy/CloudflareST/releases) 下载预编译二进制，或 clone 本仓库后本地 `go build`。
+> 自 v2.3.5-mod-3.1 起，Go 模块路径已改为 `github.com/masgzy/CloudflareST`。可运行 `go install github.com/masgzy/CloudflareST@latest` 安装，也可从 [GitHub Releases](https://github.com/masgzy/CloudflareST/releases) 下载预编译版本，或克隆仓库后在项目根目录运行 `go build`。
 
-**修改与新增**
+**首次运行与项目维护**
 
-**为保证运行时终端的简洁和保留原作者署名，声明信息仅在首次运行时输出**(判断靠.first_run文件，此文件也会放在发行版的压缩包里面)
+发行版压缩包中包含 `.first_run` 标记文件。程序启动时若在当前目录检测到该文件，会显示原作者署名和声明，然后删除标记文件，后续运行时不再重复显示。
 
-**注:** 在修改本项目时，我借助了生成式AI大语言模型(使用的模型包括GLM-5,MiniMax-m2.5,MiniMax-m2.7,DeepSeek-v4-pro,mimo-v2.5-pro,MiniMax-m3,GLM-5.2,5.3,5.3Flash等)来进行一些代码修改。最终的所有修改均由我本人决策并合并，并由我本人进行测试，以确保项目质量。部分文档和发行版内容使用Deepseek,mimo-v2.5-pro,MiniMax-m3和GLM-5.2,5.3,5.3Flash进行生成。
+<details>
+<summary><strong>AI 辅助开发说明与模型列表（按首次使用顺序排列）</strong></summary>
 
-我会不定时地查看[原项目](https://github.com/XIU2/CloudflareSpeedTest)的更新和[GuangYu-yu/CloudflareST-Rust](https://github.com/GuangYu-yu/CloudflareST-Rust)的更新，并同步，部分改动可能不会同步。
+以下模型曾用于辅助修改代码。所有改动均由项目维护者决定是否采纳，并由维护者测试和合并。
 
-我们理解并尊重每位开发者对代码编写方式的不同偏好。特此说明，以便您能基于完整信息做出使用判断。
+1. GLM-5
+2. MiniMax-M2.5
+3. MiniMax-M2.7
+4. DeepSeek-V4-Pro
+5. MiMo-V2.5-Pro
+6. MiniMax-M3
+7. GLM-5.2
+8. GLM-5.3
+9. GLM-5.3 Flash
+10. GPT 6.3 Astra
+
+部分文档和发行说明由 DeepSeek、MiMo-V2.5-Pro、MiniMax-M3、GLM-5.2、GLM-5.3 和 GLM-5.3 Flash 辅助撰写。
+
+以上信息供使用者了解项目的开发方式，评估是否符合自身需求。
+
+</details>
+
+本项目会不定期跟进 [上游项目](https://github.com/XIU2/CloudflareSpeedTest) 和 [GuangYu-yu/CloudflareST-Rust](https://github.com/GuangYu-yu/CloudflareST-Rust) 的更新，并根据实际需求选择性地同步改动。
 
 ****
 ## \# 快速使用
 
-### 下载运行
+### 下载与运行
 
-1. 下载编译好的可执行文件（ [Github Releases](https://github.com/masgzy/CloudflareST/releases)  ）并解压。  
-2. 双击运行 `cfst.exe` 文件（Windows 系统），等待测速完成...
-
+1. 从 [GitHub Releases](https://github.com/masgzy/CloudflareST/releases) 下载与操作系统和处理器架构匹配的压缩包并解压。
+2. 在 Windows 上，双击解压目录中的 `cfst.exe`，等待测速完成。Linux 用户可参考下方示例。
 
 <details>
-<summary><code><strong>「 点击查看 Linux 系统下的使用示例 」</strong></code></summary>
+<summary><strong>Linux 下载与运行示例</strong></summary>
 
 ****
 
-以下命令仅为示例，版本号和文件名请前往 [**Releases**](https://github.com/masgzy/CloudflareST/releases) 查看。
+以下命令仅为示例。请根据 [发行页面](https://github.com/masgzy/CloudflareST/releases) 中的实际版本号和文件名调整命令。
 
 ``` yaml
 # 如果是第一次使用，则建议创建新文件夹（后续更新时，跳过该步骤）
@@ -97,7 +113,7 @@ chmod +x cfst
 > [!NOTE]
 > 注意！本软件仅适用于网站，**不支持给使用 UDP 协议的 Cloudflare WARP 优选 IP**，具体见：[#392](https://github.com/XIU2/CloudflareSpeedTest/discussions/392)
 
-### 根据你的平台选择下载
+### 按平台选择安装包
 
 下载链接统一格式：`https://github.com/masgzy/CloudflareST/releases/latest/download/cfst_系统_架构.tar.gz` 或 `.zip`。可直接运行 `./cfst -v` 让程序自动识别并下载覆盖。
 
@@ -125,15 +141,13 @@ chmod +x cfst
 
 ### 结果示例
 
-测速完毕后，默认会显示**最快的 10 个 IP**（下图为格式示意，含延迟测速进度条、
-下载测速实时速度与框线结果表格；IP 和测速数值为示意数据）。进度条使用 Catppuccin
-主题色渐变，并随当前终端主题切换配色。
+测速完成后，终端默认最多显示 **10 条结果**。下图展示了延迟测速进度条、实时下载速度和结果表格。图中的 IP 地址和测速数据仅供示例。进度条采用 Catppuccin 渐变配色，可随终端主题切换。
 
 ![测速结果示例](docs/result_example.png)
 
-测速结果第一行就是**既下载速度最快、又平均延迟最低的最快 IP**！
+下载速度和平均延迟是两个不同的指标。下载速度最快的 IP 不一定延迟最低，请根据使用场景选择。
 
-完整结果保存在当前目录下的 `result.csv` 文件中，用**记事本/表格软件**打开，格式如下：
+默认情况下，程序将完整结果保存到当前目录的 `result.csv`。可用文本编辑器或电子表格软件打开，文件格式如下：
 
 ```
 IP 地址,已发送,已接收,丢包率,平均延迟,下载速度(MB/s),地区码
@@ -141,10 +155,8 @@ IP 地址,已发送,已接收,丢包率,平均延迟,下载速度(MB/s),地区�
 ```
 
 > [!NOTE]
-> _如果你发现**下载速度为 0.00**，那么可以用**调试模式 `-debug`** 排查一下，详见：[**# 下载测速都是 0.00 ？**](https://github.com/XIU2/CloudflareSpeedTest#-%E4%B8%8B%E8%BD%BD%E6%B5%8B%E9%80%9F%E9%83%BD%E6%98%AF-000-)_
-
-
-> _大家可以按自己需求，对完整结果**进一步筛选处理**，或者去看一看进阶使用**指定过滤条件**！_
+> 如果下载速度均为 `0.00 MB/s`，请添加 `-debug` 参数查看错误信息，参考下文的[下载测速排查说明](#download-troubleshooting)。
+> 可在测速前设置过滤条件，也可在测速后对 CSV 文件中的结果进一步筛选。
 
 ****
 ## \# 测速流程图
@@ -203,127 +215,104 @@ sequenceDiagram
 
 ## \# 进阶使用
 
-直接运行使用的是默认参数，如果想要测速结果更全面、更符合自己的要求，可以自定义参数。
+不带参数运行 `cfst` 即使用默认设置。运行 `cfst --help` 查看分组帮助、默认值和示例。
 
-```Dart
-C:\>cfst -h
+### 常用命令
 
-CloudflareST vX.X.X-mod-X
-本项目基于XIU2/CloudflareSpeedTest进行修改，使用GPL3.0协议开源
-测试各个 CDN 或网站所有 IP 的延迟和速度，获取最快 IP (IPv4+IPv6)！
-https://github.com/masgzy/CloudflareST
+```bash
+# 仅测试延迟，不下载
+cfst --no-download --max-latency 200
 
-参数：
-    -n 200
-        延迟测速线程；越多延迟测速越快，性能弱的设备 (如路由器) 请勿太高；(默认 200 无上限)
-    -t 4
-        延迟测速次数；单个 IP 延迟测速的次数；(默认 4 次)
-    -tn 0
-        延迟测速可用数量；当可用IP数量达到此值时提前结束延迟测速，0 表示不限制；(默认 0 不限制)
-    -dn 10
-        下载测速数量；延迟测速并排序后，从最低延迟起下载测速的数量；(默认 10 个)
-    -dt 10
-        下载测速时间；单个 IP 下载测速最长时间，不能太短；(默认 10 秒)
-    -tp 443
-        指定测速端口；延迟测速/下载测速时使用的端口；(默认 443 端口)
-    -url https://cf.xiu2.xyz/url
-        指定延迟测速地址；HTTPing 延迟测速与 [-getcolo] 获取地区码时使用的地址（需 CF 托管域名），
-        默认地址由 CF 边缘直接应答、响应快，适合高频小请求，建议自建；下载测速地址已分离，请使用 [-durl]。
-    -durl https://download.parallels.com/desktop/v15/15.1.5-47309/ParallelsDesktop-15.1.5-47309.dmg
-        指定下载测速地址；需为 CF 托管的可直接下载大文件（默认 Parallels 官方 200.9MB 安装包，
-        商业公司稳定、带宽充足）；若测速结束提示 HTTP 403/404 告警或速度全为 0，
-        说明该地址对您当前网络环境不可用（部分边缘节点/出口会被防护规则拦截），请更换地址；
-        下载测速时，软件会从 HTTP 响应头中获取该 IP 当前地区码（支持 Cloudflare、AWS CloudFront、Fastly、Gcore、CDN77、Bunny 等 CDN）并显示出来。
+# 指定 IP 文件并保存结果
+cfst --ip-file ip.txt --output results.csv
 
-    -httping
-        切换测速模式；延迟测速模式改为 HTTP 协议，所用测试地址为 [-url] 参数；(默认 TCPing)
-        当使用 HTTP 测速模式时，软件会从 HTTP 响应头中获取该 IP 当前地区码（支持 Cloudflare、AWS CloudFront、Fastly、Gcore、CDN77、Bunny 等 CDN）并显示出来。
-        注意：HTTPing 本质上也算一种 网络扫描 行为，因此如果你在服务器上面运行，需要降低并发(-n)，否则可能会被一些严格的商家暂停服务。
-        如果你遇到 HTTPing 首次测速可用 IP 数量正常，后续测速越来越少甚至直接为 0，但停一段时间后又恢复了的情况，那么也可能是被 运营商、Cloudflare CDN 认为你在网络扫描而 触发临时限制机制，因此才会过一会儿就恢复了，建议降低并发(-n)减少这种情况的发生。
-    -httping-code 200
-        有效状态代码；HTTPing 延迟测速时网页返回的有效 HTTP 状态码，仅限一个；(默认 200 301 302)
-    -cfcolo HKG,KHH,NRT,LAX,SEA,SJC,FRA,MAD
-        匹配指定地区；IATA 机场地区码或国家/城市码，英文逗号分隔，大小写均可；(默认 所有地区)
-        HTTPing 模式在延迟测速时直接过滤；TCPing 模式会自动启用 [-getcolo] 获取地区码后过滤
-        （地区码获取失败的 N/A 结果会被移除）
-        支持 Cloudflare、AWS CloudFront、Fastly、Gcore、CDN77、Bunny 等 CDN
-        其中 Cloudflare、AWS CloudFront、Fastly 使用的是 IATA 三字机场地区码，如：HKG,LAX
-        其中 CDN77、Bunny 使用的是 二字国家/区域码，如：US,CN
-        其中 Gcore 使用的是 二字城市码，如：FR,AM
-        因此大家使用 -cfcolo 指定地区码时要根据不同的 CDN 来指定不同类型的地区码。
-
-    -tl 200
-        平均延迟上限；只输出低于指定平均延迟的 IP，各上下限条件可搭配使用；(默认 9999 ms)
-    -tll 40
-        平均延迟下限；只输出高于指定平均延迟的 IP；(默认 0 ms)
-    -tlr 0.2
-        丢包几率上限；只输出低于/等于指定丢包率的 IP，范围 0.00~1.00，0 过滤掉任何丢包的 IP；(默认 1.00)
-    -sl 5
-        下载速度下限；只输出高于指定下载速度的 IP，凑够指定数量 [-dn] 才会停止测速；(默认 0.00 MB/s)
-
-    -p 10
-        显示结果数量；测速后直接显示指定数量的结果，为 0 时不显示结果直接退出；(默认 10 个)
-    -f ip.txt
-        IP段数据文件；如路径含有空格请加上引号；支持其他 CDN IP段；(默认 ip.txt)
-        与 [-ip] 同时指定时合并，先处理 [-ip] 条目，再处理文件条目；重复条目只保留首次出现
-    -ipv6
-        使用自带的 ipv6.txt 数据文件；等效于 [-f ipv6.txt]；可与 [-ip] 合并使用
-    -ip 1.1.1.1,2.2.2.2/24,2606:4700::/32
-        指定IP段数据；直接通过参数指定要测速的 IP 段数据，英文逗号分隔；(默认 空)
-        单独使用时只读取此参数；与显式指定的 [-f] 文件（或 [-ipv6]）同时使用时合并，命令行条目在前
-        支持指定端口：单个IP → 1.1.1.1:443、IPv4网段 → 1.1.1.0/24:443、IPv6 → [::1]:443、IPv6网段 → [2606:4700::/32]:443
-        注意：指定端口时不要带 /32 后缀，程序会自动处理
-    -o result.csv
-        写入结果文件；如路径含有空格请加上引号；值为空时不写入文件 [-o ""]；(默认 result.csv)
-        注意：在一些环境下使用 -o "" 可能会被忽略掉这个空参数导致报错，可加个空格 -o " " 解决
-
-    -dd
-        禁用下载测速；禁用后测速结果会按延迟排序 (默认按下载速度排序)；(默认 启用)
-    -getcolo
-        强制获取机场三字码；TCPing 模式下结果默认显示 N/A，开启后会对测速结果
-        逐个发起轻量 HEAD 请求（不计入测速结果）补齐地区码，搭配 [-dd] 使用效果最佳；
-        获取的地区码会参与 [-cfcolo] 过滤（指定 [-cfcolo] 时无需手动开启本参数）；
-        HTTPing 模式无需开启（本身已获取）；(默认 关闭)
-    -allip
-        测速全部的IP；对 IP 段中的每个 IP (仅支持 IPv4) 进行测速；(默认 每个 /24 段随机测速一个 IP)
-    -qn 1000
-        总测速 IP 数量；从 IP 段中按此总量尽量均匀采样生成待测 IP（IPv4/IPv6 均支持），
-        数量在各 IP 段间平均分配（受段大小钳制），超过地址总数时测全部；
-        指定了「网段=数量」的条目不受影响；与 [-allip] 同时指定时本参数优先；
-        搭配 [-tn] 提前结束延迟测速效率更高，例如：cfst -qn 2000 -tn 300；(默认 0 按默认规则生成)
-    -sp
-        显示端口号；在结果中显示测速端口（IP:PORT），默认仅当用户指定端口时显示；(默认 关闭)
-    -zs
-        综合排序模式；下载测速结果按速度+延迟+丢包率的综合评分排序（而非纯速度排序）；(默认 关闭)
-    -intf eth0
-        绑定网络接口；绑定到指定的网络接口名或本地 IP 进行测速，如 eth0、pppoe-ct 或 192.168.1.100；(默认 空)
-    -timeout 3600
-        程序超时退出；程序运行超时时间（秒），超时后立即结算结果并退出；(默认 0 不限制)
-    -pi 0
-        每次 ping 间隔；单个 IP 每次延迟测速之间的间隔时间（毫秒），0 表示不间隔；若测速后 IP 不可用可尝试设置 100-200；(默认 0)
-    -theme auto
-        Catppuccin 主题。默认根据 COLORFGBG 选择，也可指定 mocha 或 latte。
-    -color auto
-        自动检测终端（auto）、强制彩色（always）或纯文本（never）。
-    -debug
-        调试输出模式；会在一些非预期情况下输出更多日志以便判断原因；(默认 关闭)
-        目前该功能仅针对 HTTPing 延迟测速过程 及 下载测速过程，当过程中因为各种原因导致当前 IP 测速中断都会输出错误原因
-        例如：HTTPing 延迟测速过程中，因为 HTTP 状态码不符合或测速地址有问题或超时等原因而终止测速
-        例如：下载测速过程中，因为下载测速地址有问题（被阻断、403状态码、超时）等原因而终止测速（导致显示 0.00）
-    -v
-        打印程序版本 + 检查版本更新；仅当远端版本比当前新时才提示更新（避免本地较新被要求降级）。
-        发现新版本时：直接回车 = 跳过更新，输入 y 并回车才会更新（安全默认）。
-        更新包默认经加速代理下载（更新前会明确提示代理地址；可用环境变量 CFST_GITHUB_PROXY
-        更换代理或设 off 直连 GitHub），完整性通过直连 GitHub 获取的 SHA256SUMS 独立校验，
-        校验不匹配一律中止、绝不覆盖本地程序。每次更新会在程序同目录的 cfst_update.log
-        留下一行审计记录（时间、版本变更、下载信道、校验方式）。
-        环境变量 CFST_UPDATE_INSECURE=1 可跳过校验（不推荐，会在日志中永久留痕），
-        确认后自动从 https://github.com/masgzy/CloudflareST/releases/latest/download/cfst_系统_架构.<ext>
-        下载并替换当前二进制（Windows 走 .new + 脚本完成覆盖并自动重启；
-        程序所在目录对其他用户可写时会拒绝自动更新以防篡改，请改为手动下载）
-    -h
-        打印帮助说明
+# 筛选下载速度至少为 5 MB/s 的 IP
+cfst --max-latency 200 --min-speed 5 --download-count 10
 ```
+
+### 参数速查
+
+长参数与原参数等价，可混合使用。例如 `cfst -dd -tl 200` 等价于 `cfst --no-download --max-latency 200`。同一参数重复指定时，以最后一次为准。拼写错误时，程序会提示相近的参数名，不会自动执行建议的命令。
+
+#### 输入与采样
+
+| 长参数 | 原参数 | 说明 |
+| --- | --- | --- |
+| `--ip` | `-ip` | IP 或 CIDR，多个条目用英文逗号分隔 |
+| `--ip-file` | `-f` | IP 数据文件；与 `--ip` 合并，命令行条目在前 |
+| `--ipv6` | `-ipv6` | 使用 ipv6.txt；显式指定的文件优先 |
+| `--sample-count` | `-qn` | 均匀采样的总数量，0 表示使用默认规则 |
+| `--all-ipv4` | `-allip` | 测试 IPv4 网段内的所有地址 |
+
+#### 网络与运行控制
+
+| 长参数 | 原参数 | 说明 |
+| --- | --- | --- |
+| `--port` | `-tp` | 测速端口；HTTP 模式下默认根据协议选择 |
+| `--interface` | `-intf` | 绑定网络接口或本地 IP |
+| `--timeout` | `-timeout` | 程序超时（秒），0 表示不限，不含暂停时间 |
+
+#### 延迟测速
+
+| 长参数 | 原参数 | 说明 |
+| --- | --- | --- |
+| `--concurrency` | `-n` | 延迟测速并发数 |
+| `--ping-count` | `-t` | 每个 IP 的延迟测速次数 |
+| `--ping-interval` | `-pi` | 同一 IP 的请求间隔（毫秒） |
+| `--ping-target` | `-tn` | 达到指定可用 IP 数量后结束延迟测速 |
+| `--http-ping` | `-httping` | 使用 HTTP 测量延迟，默认使用 TCP |
+| `--ping-url` | `-url` | HTTP 延迟测速和地区码查询地址 |
+| `--http-status` | `-httping-code` | 指定一个有效 HTTP 状态码 |
+| `--get-colo` | `-getcolo` | 为 TCP 测速结果补充地区码 |
+
+#### 下载测速
+
+| 长参数 | 原参数 | 说明 |
+| --- | --- | --- |
+| `--download-count` | `-dn` | 下载测速目标数量 |
+| `--download-time` | `-dt` | 每个 IP 的最长下载时间（秒） |
+| `--download-url` | `-durl` | 下载测速地址，独立于延迟测速地址 |
+| `--no-download` | `-dd` | 跳过下载测速，按延迟排序 |
+
+#### 过滤条件
+
+| 长参数 | 原参数 | 说明 |
+| --- | --- | --- |
+| `--max-latency` | `-tl` | 平均延迟上限（毫秒） |
+| `--min-latency` | `-tll` | 平均延迟下限（毫秒） |
+| `--max-loss-rate` | `-tlr` | 丢包率上限（0–1），0 表示不允许丢包 |
+| `--min-speed` | `-sl` | 下载速度下限（MB/s） |
+| `--colo` | `-cfcolo` | 按地区码筛选，多个地区码用英文逗号分隔 |
+
+#### 结果与输出
+
+| 长参数 | 原参数 | 说明 |
+| --- | --- | --- |
+| `--print-count` | `-p` | 终端显示条数，0 表示不显示结果表 |
+| `--output` | `-o` | CSV 文件路径，`--output=` 表示不写文件 |
+| `--show-port` | `-sp` | 在结果中显示端口 |
+| `--z-score` | `-zs` | 根据下载速度、延迟和丢包率综合排序 |
+| `--theme` | `-theme` | 终端主题：auto、mocha、latte |
+| `--color` | `-color` | 颜色模式：auto、always、never |
+
+#### 帮助与诊断
+
+| 长参数 | 原参数 | 说明 |
+| --- | --- | --- |
+| `--help` | `-h` | 显示帮助 |
+| `--version` | `-v` | 显示版本并检查更新 |
+| `--debug` | `-debug` | 输出调试信息 |
+
+**输入规则**：单独使用 `--ip` 不读取默认文件。与 `--ip-file` 或 `--ipv6` 一起使用时，先处理命令行条目，再处理文件条目，按清理后的文本保序去重。支持端口（如 `192.0.2.1:443`、`[2001:db8::1]:443`）和按网段采样（如 `192.0.2.0/24=10`）。网段单独指定的采样数量优先于 `--sample-count`，后者优先于 `--all-ipv4`。
+
+<details>
+<summary>版本检查与自动更新</summary>
+
+运行 `cfst --version` 显示当前版本并检查更新。仅当远端版本较新时才提示更新。直接按回车跳过，输入 `y` 并回车确认。
+
+更新包默认经加速代理下载（更新前会明确提示代理地址；可用环境变量 `CFST_GITHUB_PROXY`更换代理或设 off 直连 GitHub），完整性通过直连 GitHub 获取的 SHA256SUMS 独立校验，校验不匹配一律中止、绝不覆盖本地程序。每次更新会在程序同目录的 `cfst_update.log`留下一行审计记录（时间、版本变更、下载信道、校验方式）。环境变量 `CFST_UPDATE_INSECURE=1` 可跳过校验（不推荐，会在日志中永久留痕），确认后自动从 `https://github.com/masgzy/CloudflareST/releases/latest/download/cfst_系统_架构.<ext>`下载并替换当前二进制（Windows 走 .new + 脚本完成覆盖并自动重启；程序所在目录对其他用户可写时会拒绝自动更新以防篡改，请改为手动下载）。
+
+</details>
 
 ### 终端配色
 
@@ -345,7 +334,7 @@ https://github.com/masgzy/CloudflareST
 
 ### 界面解释
 
-为了避免大家对测速过程中的**输出内容产生误解（可用、队列等数字，下载测速一半就"中断"？下载测速"卡住"不动？）**，我特意解释下。
+以下示例说明延迟测速和下载测速各阶段的计数含义，以及过滤条件如何影响最终结果。
 
 <details>
 <summary><code><strong>「 点击展开 查看内容 」</strong></code></summary>
@@ -372,48 +361,21 @@ XXX.XXX.XXX.XXX   4      3       0.25   149.59    1.04           N/A
 
 ****
 
-> 刚接触 CFST 的人，可能会迷惑**明明延迟测速可用 IP 有 30 个，怎么最后只剩下 3 个了呢？**  
-> 下载测速里的队列又是什么意思？难道我下载测速还要排队？
+**为什么显示 30 个可用 IP，最终却只有 3 条结果？**
 
-CFST 会先延迟测速，在这过程中进度条右侧会实时显示可用 IP 数量（`可用: 30`），但注意该可用数量指的是**测试通过没有超时的 IP 数量**，和延迟上下限、丢包条件无关。当延迟测速完成后，因为还指定了**延迟上下限、丢包**的条件，所以按照条件过滤后只剩下 `10` 个了（也就是等待下载测速的 `队列：10`）。
+「可用」「队列」和最终结果对应不同的筛选阶段。以上面的 321 个 IP 为例：
 
-即以上示例中，`321` 个 IP 延迟测速完成后，只有 `30` 个 IP 测试通过没有超时，然后根据延迟上下限范围：`40 ~ 150 ms` 及丢包上限条件过滤后，只剩下 `10` 个满足要求的 IP 了。如果你 `-dd` 禁用了下载测速，那么就会直接输出这 `10` 个 IP 了。当然该示例并未禁用，因此接下来软件会继续对这 `10` 个 IP 进行下载测速（`队列：10`）。
+1. **延迟测速**：进度条显示 `可用: 30`，表示截至当前已收集到 30 个候选 IP。
+2. **条件筛选**：按平均延迟范围（40–150 ms）和丢包率上限过滤后，剩余 10 个 IP。指定 `-dd` 时，程序直接输出这 10 个 IP 的结果。
+3. **下载测速**：程序依次测试队列中的 IP。`-dn 5` 表示目标是找到 5 个达标的 IP。若测完 10 个 IP 后，只有 3 个达到 1 MB/s 的下限，最终就只返回这 3 个。
 
-> 因为下载测速是单线程一个个 IP 挨着排队测速的，因此等待下载测速的 IP 数量才会叫做 `队列`。
+**如何判断下载测速是否仍在进行？**
 
-****
+进度条中的 `3|7` 表示 3 个 IP 达标、7 个未达标或测速失败。即使达标数量没有增加，程序也可能仍在测试队列中的其他 IP。
 
-> 你可能注意到了，**明明指定了要找到 5 个满足下载速度条件的 IP，怎么才 3 个就 “中断” 了呢？**
+**如何缩短测速时间？**
 
-下载测速进度条中的 `3 / 5`，前者指的是找到了 `3` 个满足下载速度下限条件的 IP（即下载速度高于 `1 MB/s` ），后者 `5` 指的是你要求找到 `5` 个满足下载速度下限条件的 IP（`-dn 5`）。
-
-> 另外，提醒一下，如果你指定的 `-dn` 大于下载测速队列，比如你延迟测速后只剩下 `4` 个 IP 了，那么下载测速进度条中后面的数字就会和下载测速队列一样都是 `4` 个，而非你 `-dn` 指定的 `5` 个了。
-
-软件在测速完这 `10` 个 IP 后，只找到了 `3` 个下载速度高于 `1 MB/s` 的 IP，剩下的 `7` 个 IP 都是 “不及格” 的。
-
-因此，这不是 `“每次测速都不到 5 就中断了”`，而是所有 IP 都下载测速完了，但却只找到了 `3` 个满足条件的。
-
-****
-
-还有一种情况，那就是当可用 IP 很多时（几百几千），你还设置了下载速度条件，那么可能就会遇到：**怎么下载测速进度条老是卡在 `X / 5` 了呢？**
-
-这其实并不是卡住了，而是只有当找到一个满足条件的 IP 时，进度条才会 +1，因此如果一直找不到，那么 CFST 就会一直下载测速下去，因此在表现为进度条卡住不动，但这也是在提醒你：你设置的下载速度条件对你来说已经高于实际了，你需要适当调低预期。
-
-****
-
-如果不想遇到这种全部测速一遍都没几个满足条件的情况，那么就要**调低下载速度上限参数 `-sl`**，或者移除。
-
-因为只要指定了 `-sl` 参数，那么只要没有凑够 `-dn` 的数量（默认 10 个），就会一直测速下去，直到凑够或全部测速完。移除 `-sl` 并添加 `-dn 20` 参数，这样就是只测速延迟最低的前 20 个 IP，测速完就停止，节省时间。
-
-****
-
-另外，如果全部队列 IP 都测速完了，但一个满足下载速度条件的 IP 都没有，你可能需要调低预期的下载测速下限条件，但你需要知道当前的大概测速速度都在什么范围，那么你就可以加上 `-debug` 参数开启调试模式，这样再遇到这种情况时，就会**忽略条件返回所有测速结果**，你就能看到这些 IP 的下载速度都有多少，心里也就有数了，然后**适当调低 `-sl` 再试试**。
-
-> 注意，如果你**没有指定**下载测速下限 `-sl` 条件，那么无论什么情况下 CFST 都会**输出所有测速结果**。
-
-同样，延迟测速方面，`可用: 30`、`队列：10` 这两个数值也可以让你清楚，你设置的延迟条件对你来说是否过于苛刻。如果可用 IP 一大堆，但条件过滤后只剩下 2、3 个，那不用说就知道需要**调低预期的延迟/丢包条件**了。
-
-这两个机制，一个是告诉你**延迟丢包条件**是否合适的，一个是告诉你**下载速度条件**是否合适的。
+设置下载速度下限 `-sl` 后，程序会持续测试，直到找到 `-dn` 指定数量的 IP 或测完队列。若只需测试延迟最低的前 20 个 IP，可移除 `-sl` 并设置 `-dn 20`。
 
 </details>
 
@@ -425,14 +387,14 @@ Windows 要指定参数需要在 CMD 中运行，或者把参数添加到快捷�
 
 > [!TIP]
 > - 各参数均有**默认值**，当使用默认值时参数可以省略（**按需选择**），参数**不分前后顺序**。  
-> - Windows **PowerShell** 只需把下面命令中的 `cfst` 改为 `.\cfst.exe` 即可。  
-> - Linux / macOS 系统只需要把下面命令中的 `cfst` 改为 `./cfst` 即可。
+> - Windows PowerShell：将示例中的 `cfst` 替换为 `.\cfst.exe`。
+> - Linux / macOS：在程序所在目录运行时，将 `cfst` 替换为 `./cfst`。
 
 ****
 
 #### \# CMD 带参数运行
 
-对命令行程序不熟悉的人，可能不知道该如何带参数运行，我就简单说一下。
+在 Windows 命令提示符（CMD）中，可按以下步骤运行带参数的命令。
 
 <details>
 <summary><code><strong>「 点击展开 查看内容 」</strong></code></summary>
@@ -452,7 +414,7 @@ Windows 要指定参数需要在 CMD 中运行，或者把参数添加到快捷�
 2. 直接在文件夹地址栏中全选(或清空)并输入 `cmd` 回车就能打开 CMD 窗口，此时默认就位于当前目录下  
 4. 输入带参数的命令，如：`cfst -tl 200 -dn 20` 即可运行
 
-> 当然你也可以随便打开一个 CMD 窗口，然后输入如 `cd /d "D:\Program Files\cfst"` 来进入程序目录
+> 也可在已打开的 CMD 窗口中使用 `cd /d "D:\Program Files\cfst"` 切换到程序目录。
 
 > **提示**：如果用的是 **PowerShell** 只需把命令中的 `cfst.exe` 改为 `.\cfst.exe` 即可。  
 > **注意**：在 **PowerShell** 下使用 `-o ""` 会被忽略掉空参数导致报错，可加个空格 `-o " "` 解决
@@ -524,7 +486,7 @@ cfst -ipv6 -qn 500 -tn 50
 > `cf.txt` / `cf6.txt` 在每次 GitHub Actions 构建时从 `https://www.cloudflare.com/ips-v4/` 和 `https://www.cloudflare.com/ips-v6/` 拉取，随 release 资源一起发布；旧版 `-cfips` 及其子命令已移除。
 
 > 测速 IPv6 时，可能会注意到每次测速数量都不一样，了解原因： [#120](https://github.com/XIU2/CloudflareSpeedTest/issues/120)  
-> 因为 IPv6 太多（以亿为单位），且绝大部分 IP 段压根未启用，所以我只扫了一部分可用的 IPv6 段写到 `ipv6.txt` 文件中，有兴趣的可以自行扫描增删，ASN 数据源来自：[bgp.he.net](https://bgp.he.net/AS13335#_prefixes6)
+> IPv6 地址空间较大，且许多网段尚未启用。随附的 `ipv6.txt` 仅包含部分网段，可按需增删。ASN 数据来源：[bgp.he.net](https://bgp.he.net/AS13335#_prefixes6)。
 
 </details>
 
@@ -576,17 +538,15 @@ cfst -httping -tp 80 -url http://cdn.cloudflare.steamstatic.com/steam/apps/5952/
 
 ****
 
-Cloudflare CDN 的节点 IP 是 Anycast IP，即每个 IP 对应的服务器节点及地区不是固定的，而是动态变化的，**不同地区、不同运营商、不同时间段**访问**同一个 IP** 分配到的服务器节点地区和路线也都是不一样的（比如同一个 IP，美国人访问就是分配到就近的美国节点服务器，日本人访问则就又变成了就近的日本节点服务器了，国内内地就比较特殊了，只能给你分配到其他国家，当然不同的 IP 段路由变化/分配逻辑也是不同的，有的 IP 段会较为固定）。
+Cloudflare CDN 使用 Anycast（任播）技术。同一个 IP 地址可以由多个节点提供服务，实际访问的节点和网络路径可能随所在地区、运营商和时间变化。
 
-> **注意**！虽然 Cloudflare CDN 有很多亚洲节点，但**不代表你就能用上**，新加坡人测速可能随便一抓一大把的新加坡节点，但你全部扫一遍可能都遇不到一个，因为这是由 CDN 控制的。Anycast IP 的路由是经常变的，同一个 IP 今天可能是美国，明天你再访问可能就又分配到欧洲节点了（当然这只是个例子，一般没有那么频繁，这也和很多因素有关，比如线路拥塞程度，成本变动等），因此**不要对该功能有过高期待**~
+> **地区筛选只能从当前网络可访问的节点中选择，不能指定路由。** 即使目标地区设有节点，测速结果也可能不包含该地区的 IP。
 
-或者你随便找个 Cloudflare CDN 的 IP（比如官网域名的解析 IP `104.16.123.96`），然后去那些有全球节点的[在线 Ping 测试](https://ping.sx/ping?t=104.16.123.96)网站，你就会发现这个 IP 在全球大部分地区的延迟都是个位数（而且很多都是 0.X ms），就算一些地方延迟高一些但也基本都控制在 几十ms，只有在国内才会发现突然变成了 上百ms 了。
+可通过[多地区延迟测试](https://ping.sx/ping?t=104.16.123.96)比较不同网络访问同一 IP 的延迟。
 
-这就是 Anycast 技术，也就只有国内大陆这种特殊的网络情况，才需要对 Anycast 的 CDN IP 进行优选。
+在线 IP 归属地查询通常无法确定本次请求实际到达的 Anycast 节点。
 
-因此，对于这种 Anycast IP 的实际服务器位置，就不能靠那些在线 IP 地址位置查询网站来判断了。
-
-除了通过 **HTTP 响应头**获取地区码外（该功能的实现方式），还可以手动访问 `http://CloudflareIP/cdn-cgi/trace` 来获知 CDN 分配给你的实际节点地区码。
+程序从 HTTP 响应头中提取地区码。对于 Cloudflare，也可访问 `http://CloudflareIP/cdn-cgi/trace` 查看实际节点的地区码，其中 `CloudflareIP` 需替换为待测 IP 地址。
 
 > 该功能支持 **Cloudflare、AWS CloudFront、Fastly、Gcore、CDN77、Bunny** 等 CDN。  
 > 但注意，不是所有 CDN 都支持 Anycast 技术的，很多 CDN 会限制一个网站能使用的 IP 范围。
@@ -594,7 +554,7 @@ Cloudflare CDN 的节点 IP 是 Anycast IP，即每个 IP 对应的服务器节�
 > 其中 **Cloudflare、AWS CloudFront、Fastly** 都使用的是 **`IATA 三字机场地区码`**，如：HKG,LAX  
 > 而 **CDN77、Bunny** 使用的是 **`二字国家/区域码`**，如：US,CN  
 > **Gcore** 则使用的是 **`二字城市码`**，如：FR,AM  
-> 因此大家使用 `-cfcolo` 指定地区码时要根据不同的 CDN 来指定不同类型的地区码。
+> 使用 `-cfcolo` 时，请根据目标 CDN 选择对应的地区码格式。
 
 > **注意**：如果你要用于筛选 AWS CloudFront CDN 地区，那么要通过 `-url` 参数指定一个使用 AWS CloudFront CDN 的下载测速地址（因为软件默认下载测速地址是 Cloudflare CDN 的），另外有时候 HTTPing 模式测速一些 AWS CloudFront 地址会返回 403 错误，这种情况下需要加上 `-httping-code 403` 才能正确获取地区码。
 
@@ -759,11 +719,7 @@ cfst -tlr 0.25
 cfst -sl 5 -dn 10
 ```
 
-> 如果**没有找到一个满足速度**条件的 IP，那么不会输出任何内容，你可能需要调低预期的下载测速下限条件，但你需要知道当前的大概测速速度都在什么范围，那么你就可以加上 `-debug` 参数开启调试模式，这样再遇到这种情况时，就会**忽略条件返回所有测速结果**，你就能看到这些 IP 的下载速度都有多少，心里也就有数了，然后**适当调低 `-sl` 再试试**。  
-> 注意，如果你**没有指定**下载测速下限 `-sl` 条件，那么无论什么情况下 CFST 都会**输出所有测速结果**。
-
-> 没有指定平均延迟上限时，如果一直**凑不够**满足条件的 IP 数量，就会**一直测速**下去。  
-> 建议**同时指定 [下载速度下限] + [平均延迟上限]**，这样测速到指定延迟上限还没凑够数量，就会终止测速。
+> 如果没有 IP 达到下载速度下限，可添加 `-debug` 查看各 IP 的实测速度，再调整 `-sl`。同时设置平均延迟上限 `-tl` 可缩小下载测速的候选范围。
 
 ****
 
@@ -776,39 +732,19 @@ cfst -sl 5 -dn 10
 cfst -tl 200 -sl 5.6 -dn 10
 ```
 
-> 如果**没有找到一个满足延迟**条件的 IP，那么不会输出任何内容。  
-> 如果**没有找到一个满足速度**条件的 IP，那么不会输出任何内容，但可以通过加上 `-debug` 参数开启调试模式，这时会忽略条件输出所有 IP 测速结果（方便你下次测速时调整条件）。  
-> 所以建议先不指定条件测速一遍，看看平均延迟和下载速度大概在什么范围，避免指定条件**过低/过高**！
-
-> 因为 Cloudflare 公开的 IP 段是**回源 IP+任播 IP**，而**回源 IP**是无法使用的，所以下载测速是 0.00。  
-> 运行时可以加上 `-sl 0.01`（下载速度下限），过滤掉**回源 IP**（下载测速低于 0.01MB/s 的结果）。
+> 建议先按默认设置测速，了解当前网络的延迟和下载速度，再设置过滤条件。`-sl 0.01` 可过滤下载速度低于 0.01 MB/s 的结果，但不能据此判断 IP 的用途。
 
 ****
 
-为了避免大家迷糊，我列出了在各种条件组合下的预期输出结果都是什么样的。
+正常完成测速时，程序按以下规则筛选结果：
 
-**没有指定任何 延迟/速度条件 (即都是默认值)：**
-- 无论如何，都直接输出 **所有测速结果**
-
-****
-
-**指定了任何 延迟条件（`-tl` `-tll`，且无论是否开启调试模式 `-debug` 都一样）：**
-- 如果找到最少 1 个满足条件的 IP，则只输出 **这几个满足条件的 IP**（如没有禁用下载测速，则会继续下载测速）  
-- 如果没找到任何满足条件的 IP，则会输出 **空**（如没有禁用下载测速，也会因为数量为 0 而跳过下载测速）
-
-****
-
-**指定了任何 下载速度条件 (`-sl`)：**
-
-且当 **关闭 调试模式** 时（即没加上 `-debug` 参数，这种情况下和延迟测速的逻辑完全一致）：
-
-- 如果找到最少 1 个满足条件的 IP，则只输出 **这几个满足条件的 IP**  
-- 如果没找到任何满足条件的 IP，则输出 **空**
-
-且当 **开启 调试模式** 时（即加上了 `-debug` 参数，延迟测速并没有加上下面第二条里的逻辑，所以依然输出 空）：
-
-- 如果找到最少 1 个满足条件的 IP，则只输出 **这几个满足条件的 IP**  
-- 如果没找到任何满足条件的 IP，则直接输出 **所有测速结果**
+| 条件 | 返回的结果 |
+| --- | --- |
+| 没有 IP 通过延迟和丢包率筛选 | 跳过下载测速，结果为空。`-debug` 不会取消这一筛选。 |
+| 指定 `-dd` | 仅返回通过筛选的延迟测速结果。 |
+| 未设置下载速度下限 | 保留通过前序筛选的所有 IP，包括未进行下载测速的 IP。 |
+| 设置了 `-sl` 且有 IP 达标 | 仅返回达到下载速度下限的 IP。 |
+| 设置了 `-sl` 但没有 IP 达标 | 默认结果为空；启用 `-debug` 时，返回下载测速前的候选列表及已测得的速度。 |
 
 </details>
 
@@ -890,73 +826,39 @@ cfst -f 1.txt
 
 ****
 
+<a id="download-troubleshooting"></a>
+
 #### \# 下载测速都是 0.00 ？
 
 <details>
 <summary><code><strong>「 点击展开 查看内容 」</strong></code></summary>
 
 ****
-**\#\# 原理简单解释：**
+**测速原理**
 
-首先要明白，CFST 下载测速过程，本质上和你将 `IP 下载测速地址域名` 写入 hosts 文件，然后浏览器去访问下载测速地址是一样的，只不过软件将其自动化了（类似于 `curl -I --resolve 下载测速地址域名:443:IP https://下载测速地址`）。
+下载测速时，程序连接待测 IP，同时保留下载地址中的域名。TCP 连接成功并不代表该 IP 能为指定域名提供下载服务。
 
-因此如果下载测速结果全都是 0.00 MB/s，那么代表**下载测速过程中出问题报错**，导致直接终止测速了（并最终显示为 0.00），就只有这几种可能性：
+如果所有结果均为 `0.00 MB/s`，请先确认未使用 `-dd` 禁用下载测速，再在原命令末尾添加 `-debug` 并重新运行。根据输出中的错误信息排查：
 
-1. **下载测速地址有问题**
-2. **测速的 IP 地址有问题**
-3. **你的网络有问题**
+| 错误信息 | 含义与排查建议 |
+| --- | --- |
+| `connection reset by peer` | 连接被重置。检查服务器和网络状态，仅凭此错误无法确定重置原因。 |
+| HTTP `403` 或 `404` | `403` 表示服务器拒绝访问，`404` 表示未找到请求的资源。请检查下载地址及访问权限。 |
+| `context deadline exceeded` | 请求超时。检查网络连接以及 `-dt` 设置的下载测速时长。 |
+| `tls: handshake failure` 或 `tls: failed to verify certificate` | TLS 握手或证书验证失败。请确认目标 IP 支持下载地址中的域名，并查看后续错误信息。 |
+| `certificate is valid for …, not …` | 服务器证书与下载地址的域名不匹配。请核对域名和目标 IP。 |
+| `certificate has expired or is not yet valid` | 证书已过期或尚未生效。请检查系统时间和证书有效期。 |
+| `certificate signed by unknown authority` | 系统无法验证证书的信任链。请检查本地根证书和服务端证书链。Termux 用户可参考 [上游讨论 #61](https://github.com/XIU2/CloudflareSpeedTest/discussions/61)。 |
 
-****
+**进一步排查**
 
-**\#\# 调试模式排查：**
+每次只更改一个条件，便于比较结果：
 
-接下来**请务必**先在你原先使用的 CFST 运行命令后**追加一个 `-debug` 参数来开启调试模式**，重新跑一遍测速，这样下载测速过程中出现任何报错都会显示具体原因方便你排查。
+1. **下载地址**：保持待测 IP 不变，使用 `-durl` 更换同一 CDN 上的下载地址。不同地区的地址可用性可能不同，可参考 [上游讨论 #490](https://github.com/XIU2/CloudflareSpeedTest/discussions/490) 中的示例和自建方法。
+2. **待测 IP**：保持下载地址不变，改用同一 CDN 的其他 IP，检查问题是否仅出现在特定 IP 上。
+3. **网络环境**：使用相同命令，分别在宽带和移动网络下测试。使用移动网络时请留意流量消耗。
 
-常见的下载测速失败报错原因有（因为是 Go 语言的原生报错信息，因此基本都是英文）：
-
-1. `... read: connection reset by peer ...  `  
-**链接被重置**，可能是下载测速地址被阻断了 或测速 IP 被针对性 HTTPS 阻断了，可能是蔷干的，也可能是运营商干的（比如移动或部分地区的白名单），当然也可能是测速 IP 服务器单纯的重置了你这个不合法的链接请求
-2. `... HTTP 状态码: 403 ...`  
-像这种直接提示 **HTTP 状态码**的，比较好判断，如 403 就是下载测速地址禁止你访问，404 就是下载测速地址路径对应的文件找不到（具体其他的可以搜索 HTTP 状态码含义）
-3. `... context deadline exceeded (Client.Timeout exceeded while awaiting headers) ...`  
-这种一般是**请求超时**引起的，可能是 IP 或网络问题，也可能是 `-dt` 下载测速时间设置的太短了（当然默认的 10 秒肯定算不上短）
-4. `... tls: handshake failure ...` 或 `... tls: failed to verify certificate ...`  
-这种 **TLS 握手失败/SSL 证书错误** 代表下载测速地址和测速 IP 服务器不匹配，也就是下载测速地址与测速 IP 其中一方有误（例如下载测速地址是托管在 Fastly CDN 的，但测速 IP 是 Cloudflare CDN 的，或者反过来，总之就是你访问下载测速地址时该测速的 IP 服务器告诉你这个网站域名它不认识并把你拒之门外）
-5. `... tls: failed to verify certificate: x509: certificate is valid for XXX.XX, not YYY.YY ...`  
-这种是 **SSL 证书里没有包含你下载测速地址的域名**，要么是下载测速地址证书配置有问题，要么就是该测速服务器 IP 上并没有该下载测速地址域名对应的 SSL 证书，也就意味着这个服务器 IP 是不能用于该下载测速地址域名的（比如你用谷歌的服务器 IP 去下载测速百度的域名就会这样，或像上面 4 的原因一样）
-6. `... tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time ...`  
-这种是 **SSL 证书过期了或者尚未到有效时间**，除了这个原因外，也可能是和上面 4、5 的原因一样（这 4、5、6 三种报错可能会同时出现在同一个服务器 IP 上）
-7. `... tls: failed to verify certificate: x509: certificate signed by unknown authority.`  
-这种代表**系统证书配置有问题**，导致 TLS 握手时无法验证证书，目前只在 Termux 内遇到过（解决方法见：https://github.com/XIU2/CloudflareSpeedTest/discussions/61 帖子末尾）
-
-> 如果你遇到了其他报错原因，且翻译后还是不懂，可以发 Issues 或 Discussions 询问，我也会更新到这里。  
-> 但注意，发 Issues 或 Discussions 询问时，请记得带上**调试模式下 CFST 输出的完整内容（或者完整截图）**。
-
-根据上面的报错原因排查一遍后，如果还是无法解决，那么可以尝试下面这些进一步排查：
-
-****
-
-**一、下载测速地址有问题**：
-
-先去 [#490](https://github.com/XIU2/CloudflareSpeedTest/discussions/490) 找几个其他的下载测速地址都试试。
-
-如果其中有能下载测速出结果的，则就代表你之前使用的下载测速地址有问题（注意，目前默认下载测速地址仅为一个带负载均衡轮询的重定向链接，会自动重定向到上面帖子里大家分享的公益下载测速地址，而这些地址在**不同地区的可用性可能有差异**，因此可能出现之前不行现在又正常的情况，如果**想要稳定，建议自建**，上面帖子写了几种自建方法）。
-
-如果找了很多，都是一样 0.00，那么就要考虑其他可能性了。
-
-****
-
-**二、测速的 IP 地址有问题**：
-
-你用来测速的 IP 地址，可能一些 TCP 测试是通的，但实际上因为各种原因导致不能建立 HTTP 链接（比如是回源 IP，比如是企业用户专用 IP 等等），因此你可以多尝试一些其他的 IP 看是否可行。
-
-****
-
-**三、你的网络有问题**：
-
-这个就比较麻烦了，如果你现在是用电脑+宽带来使用 CFST 测速的，那么可以尝试关闭手机 WIFI 并打开流量，然后数据线连接电脑，设置好 USB 网络共享（不同手机系统不太一样，具体自行搜索哈），并拔掉电脑的网线，这样你的电脑现在就是走的手机流量数据网络了（如果手机流量数据和宽带不是一个运营商会更好排查），然后再次运行 CFST 测速看看结果是否改变（也可以同时尝试上面的排查方法来交叉验证）。
-
-如果测速结果正常了，那么显然就是宽带网络的问题，如果还是一样的 0.00，那么就麻烦了。。。
+若问题仍未解决，请在反馈时附上运行命令和调试输出，并先隐去敏感信息。
 
 ****
 
@@ -964,11 +866,9 @@ cfst -f 1.txt
 
 ****
 
-#### \# 一劳永逸加速所有使用 Cloudflare CDN 的网站（不需要再一个个添加域名到 Hosts 了）
+#### \# 通过本地 DNS 配置多个域名
 
-我以前说过，开发该软件项目的目的就是为了通过**改 Hosts 的方式来加速访问使用 Cloudflare CDN 的网站**。
-
-但就如 [**#8**](https://github.com/XIU2/CloudflareSpeedTest/issues/8) 所说，一个个添加域名到 Hosts 实在**太麻烦**了，于是我就找到了个**一劳永逸**的办法！可以看这个 [**还在一个个添加 Hosts？完美本地加速所有使用 Cloudflare CDN 的网站方法来了！**](https://github.com/XIU2/CloudflareSpeedTest/discussions/71) 和另一个[依靠本地 DNS 服务来修改域名解析 IP 为自选 IP](https://github.com/XIU2/CloudflareSpeedTest/discussions/317) 的教程。
+如需为多个使用 Cloudflare CDN 的网站指定 IP，可通过本地 DNS 服务集中管理解析规则，无需逐个修改 `hosts` 文件。相关讨论：[上游问题 #8](https://github.com/XIU2/CloudflareSpeedTest/issues/8)、[本地解析配置](https://github.com/XIU2/CloudflareSpeedTest/discussions/71)、[自定义 DNS 解析](https://github.com/XIU2/CloudflareSpeedTest/discussions/317)。
 
 ****
 
@@ -1078,21 +978,17 @@ ulimit -n 65535
 
 ## 问题反馈
 
-如果你遇到什么问题，可以先去本仓库的 [**Issues**](https://github.com/masgzy/CloudflareST/issues) 里看看是否有别人问过了（记得去看下 [**Closed**](https://github.com/masgzy/CloudflareST/issues?q=is%3Aissue+is%3Aclosed) 的）。  
-如果没找到类似问题，请新开个 [**Issues**](https://github.com/masgzy/CloudflareST/issues/new) 来告诉我！  
-（如果是原版 XIU2/CloudflareSpeedTest 的问题，请前往 [上游 Issues](https://github.com/XIU2/CloudflareSpeedTest/issues) 反馈）
+提交反馈前，请先搜索本仓库的 [Issues](https://github.com/masgzy/CloudflareST/issues)，包括[已关闭的问题](https://github.com/masgzy/CloudflareST/issues?q=is%3Aissue+is%3Aclosed)。
 
-> [!NOTE]
-> **注意**！_与 CFST 本身 `反馈问题、功能建议` 无关的，请前往项目内部 论坛 讨论（顶部的 `💬 Discussions`_  
+- **报告问题或提出功能建议**：如无相同记录，请[新建 Issue](https://github.com/masgzy/CloudflareST/issues/new)。报告问题时，请注明程序版本、操作系统、复现步骤、预期结果和实际结果。
+- **反馈上游版本的问题**：请前往 [XIU2/CloudflareSpeedTest Issues](https://github.com/XIU2/CloudflareSpeedTest/issues)。
+- **交流使用经验或讨论其他话题**：请前往 [Discussions](https://github.com/masgzy/CloudflareST/discussions)。
 
 ****
 
-## 感谢项目
+## 致谢
 
-- _https://github.com/Spedoske/CloudflareScanner_
-
-> _因为该项目已经很长时间没更新了，而我又产生了很多功能需求，所以我临时学了下 Go 语言就上手了 (菜)..._  
-> _本软件基于该项目，但**已彻底重构并添加大量功能/修复BUG**，根据大家的使用反馈积极添加/优化功能 (闲)..._
+感谢 [Spedoske/CloudflareScanner](https://github.com/Spedoske/CloudflareScanner) 为上游项目提供基础。上游项目在此基础上重构了代码，并根据用户反馈持续改进功能、修复问题。
 
 ****
 
@@ -1103,16 +999,16 @@ ulimit -n 65535
 
 ****
 
-为了方便，我是在编译的时候将版本号写入代码中的 version 变量，因此你手动编译时，需要像下面这样在 `go build` 命令后面加上 `-ldflags` 参数来指定版本号：
+在项目根目录运行以下命令，通过 `-ldflags` 将版本号写入 `main.version`。示例版本号为 `v1.0.0`：
 
 ```bash
 go build -trimpath -ldflags "-s -w -X main.version=v1.0.0"
-# 在 CloudflareSpeedTest 目录中通过命令行（例如 CMD、Bat 脚本）运行该命令，即可编译一个可在和当前设备同样系统、位数、架构的环境下运行的二进制程序（Go 会自动检测你的系统位数、架构）且版本号为 v1.0.0
+# 默认构建目标为当前操作系统和处理器架构。
 ```
 
-如果想要在 Windows 64位系统下编译**其他系统、架构、位数**，那么需要指定 **GOOS** 和 **GOARCH** 变量。
+如需交叉编译，请通过 `GOOS` 和 `GOARCH` 分别指定目标操作系统和处理器架构。
 
-例如在 Windows 系统下编译一个适用于 **Linux 系统 amd 架构 64 位**的二进制程序：
+例如，在 Windows 上为 Linux（amd64）构建可执行文件：
 
 ```bat
 SET GOOS=linux
@@ -1132,7 +1028,7 @@ go build -trimpath -ldflags "-s -w -X main.version=v1.0.0"
 
 ****
 
-当然，为了方便批量编译，我会专门指定一个变量为版本号，后续编译直接调用该版本号变量即可。  
+批量构建时，可先将版本号保存到变量中，再在各条构建命令中引用该变量。
 同时，批量编译的话，还需要分开放到不同文件夹才行（或者文件名不同），需要加上 `-o` 参数指定。
 
 ```bat

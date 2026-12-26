@@ -2,6 +2,8 @@ package cli
 
 import (
 	"flag"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,20 +13,62 @@ import (
 
 func TestHelpCoverage(t *testing.T) {
 	fs := newFlags(&options{})
+	kebab := regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 	seen := map[string]bool{}
 	for _, group := range sections {
 		for _, item := range group.flags {
 			if fs.Lookup(item.name) == nil || seen[item.name] {
 				t.Errorf("unknown or duplicate help entry %s", item.name)
 			}
-			seen[item.name] = true
+			if !kebab.MatchString(item.long) || seen[item.long] {
+				t.Errorf("invalid or duplicate long name %q", item.long)
+			}
+			legacy, alias := fs.Lookup(item.name), fs.Lookup(item.long)
+			if legacy == nil || alias == nil || legacy.Value != alias.Value || legacy.DefValue != alias.DefValue {
+				t.Errorf("-%s and --%s do not share a value and default", item.name, item.long)
+			}
+			seen[item.name], seen[item.long] = true, true
 		}
 	}
 	fs.VisitAll(func(f *flag.Flag) {
-		if !seen[f.Name] && f.Name != "help" {
+		if !seen[f.Name] {
 			t.Errorf("missing -%s", f.Name)
 		}
 	})
+}
+
+func TestMixedAliases(t *testing.T) {
+	run, code := Parse([]string{"--ip-file", "my ips.txt", "--ip=192.0.2.1", "--ipv6", "--http-ping", "--ping-url=http://example.org", "--port", "8080", "--no-download", "--output=", "-tl", "50", "--max-latency=120", "--ping-count=8", "-t", "2"}, "")
+	if !run || code != 0 || task.IPFile != "my ips.txt" || task.IPText != "192.0.2.1" || task.TCPPort != 8080 || !task.Httping || !task.Disable || utils.Output != "" || utils.InputMaxDelay != 120*time.Millisecond || task.PingTimes != 2 {
+		t.Fatal("alias precedence or explicit option handling changed")
+	}
+	run, code = Parse([]string{"--http-ping", "--ping-url=http://example.org", "-dd", "--no-download=false", "--output", "--max-latancy"}, "")
+	if !run || code != 0 || task.TCPPort != 80 || task.Disable || utils.Output != "--max-latancy" {
+		t.Fatal("automatic port, boolean override or literal argument changed")
+	}
+	if run, code := Parse([]string{"--max-latancy=200"}, ""); run || code != 2 || task.TCPPort != 80 {
+		t.Fatal("unknown flag must not execute or change settings")
+	}
+}
+
+func TestSuggestions(t *testing.T) {
+	for name, want := range map[string]string{
+		"max-latancy": "--max-latency", "downlaod-count": "--download-count", "concurency": "--concurrency",
+		"unknown": "", "x": "", "tllr": "", strings.Repeat("a", 1000): "",
+	} {
+		if got := suggestFlag(name); got != want {
+			t.Errorf("%s: got %q, want %q", name, got, want)
+		}
+	}
+}
+
+func TestHelpExamples(t *testing.T) {
+	for _, ex := range examples {
+		args := strings.Fields(ex.command)
+		if run, code := Parse(args[1:], ""); !run || code != 0 || args[0] != "cfst" {
+			t.Errorf("invalid example: %s", ex.command)
+		}
+	}
 }
 
 func TestLegacyOptions(t *testing.T) {
