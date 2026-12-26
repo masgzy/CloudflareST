@@ -25,6 +25,7 @@ package utils
 import (
 	"errors"
 	"fmt"
+	"math"
 
 	"os"
 	"strings"
@@ -33,6 +34,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/charmbracelet/lipgloss"
 	"golang.org/x/term"
 )
 
@@ -217,7 +219,7 @@ func progressLine(pos, total int, msg, description string, width int) string {
 	bar := ""
 	if n >= 4 {
 		filled := int(progress * float64(n))
-		bar = Out.Success.Render(strings.Repeat("█", filled)) + Out.Muted.Render(strings.Repeat("░", n-filled)) + " "
+		bar = gradientProgress(filled, n) + Out.Muted.Render(strings.Repeat("░", n-filled)) + " "
 	}
 	line := strings.TrimSpace(count + " " + bar + Out.Number.Render(percent) + " " + label)
 	if width > 0 && n < 4 {
@@ -228,6 +230,51 @@ func progressLine(pos, total int, msg, description string, width int) string {
 		line += strings.Repeat(" ", width-1-displayWidth(plain))
 	}
 	return line
+}
+
+// gradientProgress 用 Catppuccin 官方调色板中的语义色绘制进度渐变。
+// 颜色沿整条进度槽固定分布，进度增加时逐步显露后续颜色。
+func gradientProgress(filled, width int) string {
+	if filled <= 0 || width <= 0 {
+		return ""
+	}
+	if filled > width {
+		filled = width
+	}
+	colors := Out.ProgressColors
+	if len(colors) < 2 {
+		return Out.Success.Render(strings.Repeat("█", filled))
+	}
+	anchors := make([][3]float64, len(colors))
+	for i, value := range colors {
+		if len(value) != 7 || value[0] != '#' {
+			return Out.Success.Render(strings.Repeat("█", filled))
+		}
+		var r, g, b uint64
+		if _, err := fmt.Sscanf(value[1:], "%02x%02x%02x", &r, &g, &b); err != nil {
+			return Out.Success.Render(strings.Repeat("█", filled))
+		}
+		anchors[i] = [3]float64{float64(r), float64(g), float64(b)}
+	}
+	var out strings.Builder
+	for i := 0; i < filled; i++ {
+		position := 0.0
+		if width > 1 {
+			position = float64(i) / float64(width-1) * float64(len(anchors)-1)
+		}
+		segment := int(math.Floor(position))
+		if segment >= len(anchors)-1 {
+			segment = len(anchors) - 2
+		}
+		fraction := position - float64(segment)
+		var rgb [3]int
+		for channel := range rgb {
+			rgb[channel] = int(math.Round(anchors[segment][channel]*(1-fraction) + anchors[segment+1][channel]*fraction))
+		}
+		style := Out.Title.Foreground(lipgloss.Color(fmt.Sprintf("#%02x%02x%02x", rgb[0], rgb[1], rgb[2]))).Bold(false)
+		out.WriteString(style.Render("█"))
+	}
+	return out.String()
 }
 
 func getTerminalWidth() int {

@@ -35,6 +35,7 @@ import (
 // Theme 的每套样式独立绑定 stdout 或 stderr。
 type Theme struct {
 	Title, Body, Muted, Success, Warn, Error, Path, Number, Info, Keyword lipgloss.Style
+	ProgressColors                                                        []string
 	Color                                                                 bool
 }
 
@@ -91,7 +92,8 @@ func newTheme(file *os.File, mode, flavor string) Theme {
 		Title: style(palette.Mauve()).Bold(true), Body: style(palette.Text()), Muted: style(palette.Subtext0()),
 		Success: style(palette.Green()).Bold(true), Warn: style(palette.Peach()).Bold(true), Error: style(palette.Red()).Bold(true),
 		Path: style(palette.Blue()), Number: style(palette.Yellow()), Info: style(palette.Sky()), Keyword: style(palette.Pink()).Bold(true),
-		Color: enabled,
+		ProgressColors: []string{palette.Green().Hex, palette.Teal().Hex, palette.Sky().Hex, palette.Sapphire().Hex, palette.Mauve().Hex},
+		Color:          enabled,
 	}
 }
 

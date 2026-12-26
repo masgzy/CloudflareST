@@ -98,5 +98,16 @@ func TestProgressThemes(t *testing.T) {
 		if strings.Contains(line+heading, "\x1b") != (tc.mode == "always") {
 			t.Fatalf("unexpected color mode %s", tc.mode)
 		}
+		bar := gradientProgress(5, 5)
+		first, last := catppuccin.Mocha.Green().Hex, catppuccin.Mocha.Mauve().Hex
+		if tc.theme == "latte" {
+			first, last = catppuccin.Latte.Green().Hex, catppuccin.Latte.Mauve().Hex
+		}
+		if !strings.Contains(bar, Out.Title.Foreground(lipgloss.Color(first)).Bold(false).Render("█")) || !strings.Contains(bar, Out.Title.Foreground(lipgloss.Color(last)).Bold(false).Render("█")) {
+			t.Fatalf("gradient endpoints missing for %s: %q", tc.theme, bar)
+		}
+		if (strings.Contains(bar, "\x1b")) != (tc.mode == "always") {
+			t.Fatalf("unexpected gradient color mode %s", tc.mode)
+		}
 	}
 }
