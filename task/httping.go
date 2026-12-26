@@ -30,6 +30,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/masgzy/CloudflareST/internal/pause"
 	"github.com/masgzy/CloudflareST/utils"
 )
 
@@ -64,6 +65,7 @@ func (p *Ping) httping(ip *net.IPAddr) (int, time.Duration, string) {
 	var colo string
 	{
 		// 检查是否需要提前停止（局部或全局）
+		pause.Wait()
 		if atomic.LoadInt32(&p.earlyStop) == 1 || atomic.LoadInt32(&GlobalEarlyStop) == 1 {
 			return 0, 0, ""
 		}
@@ -125,6 +127,7 @@ func (p *Ping) httping(ip *net.IPAddr) (int, time.Duration, string) {
 	var delay time.Duration
 	for i := 0; i < PingTimes; i++ {
 		// 在每次请求前检查是否需要提前停止（局部或全局）
+		pause.Wait()
 		if atomic.LoadInt32(&p.earlyStop) == 1 || atomic.LoadInt32(&GlobalEarlyStop) == 1 {
 			return success, delay, colo
 		}

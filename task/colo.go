@@ -30,6 +30,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/masgzy/CloudflareST/internal/pause"
 	"github.com/masgzy/CloudflareST/utils"
 )
 
@@ -74,6 +75,11 @@ func TestGetColo(ipSet utils.PingDelaySet) utils.PingDelaySet {
 		}
 		// context.Background 永不取消，Acquire 只会在拿到配额后返回 nil，错误可安全忽略
 		_ = sem.Acquire(context.Background(), 1)
+		pause.Wait()
+		if atomic.LoadInt32(&GlobalEarlyStop) == 1 {
+			sem.Release(1)
+			break
+		}
 		wg.Add(1)
 		go func(t *utils.CloudflareIPData) {
 			defer wg.Done()

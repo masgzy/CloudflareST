@@ -29,6 +29,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/masgzy/CloudflareST/internal/pause"
 	"github.com/masgzy/CloudflareST/utils"
 )
 
@@ -126,6 +127,7 @@ func (p *Ping) Run() utils.PingDelaySet {
 		utils.Info("开始延迟测速（模式：TCP, 端口：%d, 范围：%v ~ %v ms, 丢包：%.2f）", TCPPort, utils.InputMinDelay.Milliseconds(), utils.InputMaxDelay.Milliseconds(), utils.InputMaxLossRate)
 	}
 	for _, ip := range p.ips {
+		pause.Wait()
 		// 检查是否需要提前停止（局部或全局）
 		if atomic.LoadInt32(&p.earlyStop) == 1 || atomic.LoadInt32(&GlobalEarlyStop) == 1 {
 			break
@@ -197,6 +199,7 @@ func (p *Ping) checkConnection(ip *net.IPAddr) (recv int, totalDelay time.Durati
 	}
 	colo = "" // TCPing 不获取 colo
 	for i := 0; i < PingTimes; i++ {
+		pause.Wait()
 		// 在每次 ping 前检查是否需要提前停止（局部或全局）
 		if atomic.LoadInt32(&p.earlyStop) == 1 || atomic.LoadInt32(&GlobalEarlyStop) == 1 {
 			return

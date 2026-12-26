@@ -35,6 +35,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/masgzy/CloudflareST/internal/pause"
 	"golang.org/x/term"
 )
 
@@ -181,6 +182,9 @@ func (b *Bar) renderOnce() {
 		width = getTerminalWidth()
 	}
 	description := strings.TrimSpace(b.inner.startStr + textSnapshot.prefix + b.inner.endStr)
+	if b.isTTY && pause.Active() {
+		description = "已暂停 · P 继续"
+	}
 	output := progressLine(currentPos, total, textSnapshot.msg, description, width)
 	if b.isTTY {
 		output = "\r" + output

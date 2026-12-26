@@ -29,6 +29,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/masgzy/CloudflareST/internal/pause"
 	"github.com/masgzy/CloudflareST/utils"
 
 	"github.com/VividCortex/ewma"
@@ -167,6 +168,7 @@ func TestDownloadSpeed(ipSet utils.PingDelaySet) (speedSet utils.DownloadSpeedSe
 	}()
 
 	for i := 0; i < testNum; i++ {
+		pause.Wait()
 		// 检查是否已经凑够数量或全局超时
 		if int(atomic.LoadInt32(&progress.successCount)) >= needCount || atomic.LoadInt32(&GlobalEarlyStop) == 1 {
 			break
