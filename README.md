@@ -298,6 +298,10 @@ https://github.com/masgzy/CloudflareST
         程序超时退出；程序运行超时时间（秒），超时后立即结算结果并退出；(默认 0 不限制)
     -pi 0
         每次 ping 间隔；单个 IP 每次延迟测速之间的间隔时间（毫秒），0 表示不间隔；若测速后 IP 不可用可尝试设置 100-200；(默认 0)
+    -theme auto
+        Catppuccin 主题。默认根据 COLORFGBG 选择，也可指定 mocha 或 latte。
+    -color auto
+        自动检测终端（auto）、强制彩色（always）或纯文本（never）。
     -debug
         调试输出模式；会在一些非预期情况下输出更多日志以便判断原因；(默认 关闭)
         目前该功能仅针对 HTTPing 延迟测速过程 及 下载测速过程，当过程中因为各种原因导致当前 IP 测速中断都会输出错误原因
@@ -317,6 +321,16 @@ https://github.com/masgzy/CloudflareST
     -h
         打印帮助说明
 ```
+
+### 终端配色
+
+帮助、首次运行声明、测速进度、直角结果表和版本更新共用 [Catppuccin](https://catppuccin.com/palette/) 配色。浅色终端试用 `cfst --theme latte -h`，需要纯文本时使用 `cfst --color never`。CSV 文件始终不带颜色。
+
+`--theme auto` 读取 `COLORFGBG` 的背景色编号（例如 `0;15`）。背景为 7 或 15 时选择 Latte，其余情况或没有提示时使用 Mocha。不会向终端发送背景色查询。手动指定主题优先。
+
+程序分别检测标准输出和标准错误，自动模式按终端能力选择色深，默认重定向时不输出颜色。非空的 `NO_COLOR`、`TERM=dumb` 或 `CLICOLOR=0` 优先禁色，其次采用 `--color never|always`。自动模式下，非空且不为 `0` 的 `FORCE_COLOR` 或 `CLICOLOR_FORCE` 可以开启彩色输出。
+
+配色参考 [catppuccin-cli-skill](https://github.com/masgzy/catppuccin-cli-skill)（CC BY 4.0），使用官方 Go 调色板和 Lip Gloss v1。源码构建需要 Go 1.19 或更高版本。
 
 ### 界面解释
 

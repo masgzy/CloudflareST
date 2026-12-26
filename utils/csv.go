@@ -143,7 +143,7 @@ func ExportCsv(data []CloudflareIPData) error {
 	if closeErr != nil {
 		return fmt.Errorf("关闭结果文件 [%s] 失败：%w", Output, closeErr)
 	}
-	fmt.Printf("\n完整测速结果已写入 %v 文件，可使用记事本/表格软件查看。\n", Output)
+	fmt.Println(Out.Success.Render("OK"), Out.Body.Render("完整测速结果已写入"), Out.Path.Render(Output))
 	return nil
 }
 
@@ -290,18 +290,18 @@ func (s DownloadSpeedSet) Print() {
 		Info("完整测速结果 IP 数量为 0，跳过输出结果。")
 		return
 	}
-	dateString := convertToString(s) // 转为多维数组 [][]String
+
 	// 打印数量使用局部变量（B-6）：PrintNum 是 -p 的绑定目标（包级全局），
 	// 库调用方多次调用 Print 时不应被第一次调用的数量改写
 	// （与 task 包 B-1 修复 TestCount 污染同一类问题）
 	printNum := PrintNum
-	if len(dateString) < printNum { // 如果IP数组长度(IP数量) 小于  打印次数，则次数改为IP数量
-		printNum = len(dateString)
+	if len(s) < printNum { // 如果IP数组长度(IP数量) 小于  打印次数，则次数改为IP数量
+		printNum = len(s)
 	}
 	// 自适应列宽：取表头与数据各列的最大显示宽度 + 2 列间距（中日韩字符按 2 列计，IPv6/端口自动加宽）
 	rows := make([][]string, 0, printNum+1)
 	rows = append(rows, []string{"IP 地址", "已发送", "已接收", "丢包率", "平均延迟", "下载速度(MB/s)", "地区码"})
-	rows = append(rows, dateString[:printNum]...)
+	rows = append(rows, convertToString(s[:printNum])...)
 	colWidth := make([]int, len(rows[0]))
 	for _, row := range rows {
 		for j, cell := range row {
@@ -310,15 +310,8 @@ func (s DownloadSpeedSet) Print() {
 			}
 		}
 	}
-	// 框线样式（B8）：上下框线 + 表头反色高亮，对齐 CloudflareST-Rust 的观感
-	// 边框字符为单列宽，配合 displayWidth 计算可保证中日韩内容下依然严格对齐
-	colorOK := SupportsColor()
-	dim := func(s string) string {
-		if !colorOK {
-			return s
-		}
-		return "\x1b[90m" + s + "\x1b[0m" // 亮黑色（暗灰）框线
-	}
+	// 先按纯文本计算列宽，再给直角边框和各列着色。
+	dim := func(s string) string { return Out.Muted.Render(s) }
 	hline := func(left, mid, right string) string {
 		line := ""
 		for j, w := range colWidth {
@@ -332,11 +325,16 @@ func (s DownloadSpeedSet) Print() {
 	tableLine := func(cells []string, header bool) string {
 		line := ""
 		for j, cell := range cells {
-			// 先按显示宽度补齐再加 ANSI 反色，避免转义字符参与宽度计算
-			padded := padDisplay(cell, colWidth[j])
-			if header && colorOK {
-				padded = "\x1b[7m" + padded + "\x1b[0m"
+			style := Out.Number
+			switch {
+			case header:
+				style = Out.Title
+			case j == 0:
+				style = Out.Path
+			case j == 6:
+				style = Out.Info
 			}
+			padded := style.Render(" " + padDisplay(cell, colWidth[j]-1))
 			line += dim("│") + padded
 		}
 		return line + dim("│")

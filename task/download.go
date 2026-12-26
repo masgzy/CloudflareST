@@ -131,7 +131,7 @@ func TestDownloadSpeed(ipSet utils.PingDelaySet) (speedSet utils.DownloadSpeedSe
 		needCount = testNum
 	}
 
-	fmt.Printf("开始下载测速（下限：%.2f MB/s, 所需：%d, 队列：%d）\n", MinSpeed, needCount, testNum)
+	utils.Info("开始下载测速（下限：%.2f MB/s, 所需：%d, 队列：%d）", MinSpeed, needCount, testNum)
 
 	// 创建进度跟踪器
 	progress := &DownloadProgress{}
@@ -159,16 +159,8 @@ func TestDownloadSpeed(ipSet utils.PingDelaySet) (speedSet utils.DownloadSpeedSe
 				speed := atomic.LoadInt64(&progress.currentSpeed)
 				speedMB := float64(speed) / 1024 / 1024
 
-				// 更新进度条：显示 成功|失败 进度条 速率
-				var msg string
-				var pre string
-				if utils.SupportsColor() {
-					msg = fmt.Sprintf("\x1b[33m%d|%d\x1b[0m", success, fail)
-					pre = fmt.Sprintf("\x1b[92m%.2f\x1b[0m MB/s", speedMB)
-				} else {
-					msg = fmt.Sprintf("%d|%d", success, fail)
-					pre = fmt.Sprintf("%.2f MB/s", speedMB)
-				}
+				msg := fmt.Sprintf("%d|%d", success, fail)
+				pre := fmt.Sprintf("%.2f MB/s", speedMB)
 				bar.Update(done, msg, pre)
 			}
 		}
@@ -223,15 +215,7 @@ func TestDownloadSpeed(ipSet utils.PingDelaySet) (speedSet utils.DownloadSpeedSe
 	success := atomic.LoadInt32(&progress.successCount)
 	fail := atomic.LoadInt32(&progress.failCount)
 	done := int(atomic.LoadInt32(&progress.totalCount))
-	var msg, prefix string
-	if utils.SupportsColor() {
-		msg = fmt.Sprintf("\x1b[33m%d|%d\x1b[0m", success, fail)
-		prefix = "完成"
-	} else {
-		msg = fmt.Sprintf("%d|%d", success, fail)
-		prefix = "完成"
-	}
-	bar.Update(done, msg, prefix)
+	bar.Update(done, fmt.Sprintf("%d|%d", success, fail), "完成")
 
 	bar.Done()
 

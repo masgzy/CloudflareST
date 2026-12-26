@@ -25,7 +25,7 @@ import (
 	crand "crypto/rand"
 	"encoding/binary"
 	"fmt"
-	"log"
+
 	"math/big"
 	"math/rand"
 	"net"
@@ -62,7 +62,7 @@ func ValidateBindIntf() {
 		return // 空参数有效，表示不绑定接口
 	}
 	if err := ValidateBindInterface(BindIntf); err != nil {
-		log.Fatal(err)
+		utils.Fatalf("%v", err)
 	}
 }
 
@@ -178,9 +178,9 @@ func (r *IPRanges) parseCIDR(ip string) error {
 func (r *IPRanges) parseSourceCIDR(source ipSourceEntry) {
 	if err := r.parseCIDR(source.ipPart); err != nil {
 		if source.line > 0 {
-			log.Fatalf("IP 数据文件 [%s] 第 %d 行无效: %v", IPFile, source.line, err)
+			utils.Fatalf("IP 数据文件 [%s] 第 %d 行无效: %v", IPFile, source.line, err)
 		}
-		log.Fatalf("[-ip] 参数中的 IP 段 [%s] 无效: %v", source.ipPart, err)
+		utils.Fatalf("[-ip] 参数中的 IP 段 [%s] 无效: %v", source.ipPart, err)
 	}
 }
 
@@ -483,10 +483,10 @@ func loadIPRanges() []*net.IPAddr {
 	ranges := newIPRanges()
 	sources, err := collectIPSources()
 	if err != nil {
-		log.Fatal(err)
+		utils.Fatalf("%v", err)
 	}
 	if len(sources) == 0 { // 来源清理后一条不剩（如文件全是注释/空行），明确报错而非静默空跑
-		log.Fatal("未获取到任何 IP 或 CIDR，请检查 [-ip] 参数或 IP 数据文件内容")
+		utils.Fatalf("未获取到任何 IP 或 CIDR，请检查 [-ip] 参数或 IP 数据文件内容")
 	}
 	if TotalNum > 0 { // -qn：对未显式指定数量的条目按总测速量配额采样（「网段=数量」条目不受影响）
 		capacities := make([]int, len(sources))

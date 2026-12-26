@@ -23,6 +23,8 @@ import (
 	"fmt"
 	"sync/atomic"
 	"time"
+
+	"github.com/masgzy/CloudflareST/utils"
 )
 
 // progressBar 极简下载进度条（独立于 utils/progress.go，避免依赖全局单例）
@@ -47,6 +49,9 @@ func newProgressBar(total int64, dst string) *progressBar {
 func (p *progressBar) Write(b []byte) (int, error) {
 	n := len(b)
 	atomic.AddInt64(&p.written, int64(n))
+	if !utils.IsTerminal() {
+		return n, nil
+	}
 	now := time.Now()
 	if now.Sub(p.lastRender) < 200*time.Millisecond {
 		return n, nil
@@ -58,15 +63,20 @@ func (p *progressBar) Write(b []byte) (int, error) {
 
 func (p *progressBar) render() {
 	w := atomic.LoadInt64(&p.written)
-	if p.total <= 0 {
-		fmt.Printf("\r  %s  %s", p.prefix, humanBytes(w))
-		return
+	t := utils.Out
+	prefix := ""
+	if utils.IsTerminal() {
+		prefix = "\r"
 	}
-	pct := float64(w) / float64(p.total) * 100
-	if pct > 100 {
-		pct = 100
+	amount := humanBytes(w)
+	if p.total > 0 {
+		pct := float64(w) / float64(p.total) * 100
+		if pct > 100 {
+			pct = 100
+		}
+		amount = fmt.Sprintf("%3.0f%%  %s/%s", pct, amount, humanBytes(p.total))
 	}
-	fmt.Printf("\r  %s  %3.0f%%  %s/%s", p.prefix, pct, humanBytes(w), humanBytes(p.total))
+	fmt.Print(prefix, t.Path.Render(p.prefix), "  ", t.Number.Render(amount))
 }
 
 func (p *progressBar) Finish() {

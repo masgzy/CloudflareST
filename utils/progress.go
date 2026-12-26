@@ -25,7 +25,7 @@ package utils
 import (
 	"errors"
 	"fmt"
-	"math"
+
 	"os"
 	"strings"
 	"sync"
@@ -33,58 +33,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/fatih/color"
 	"golang.org/x/term"
 )
 
 // 进度条配置常量
 const (
-	progressBarSpeed     = 0.2  // 进度条动画速度
-	waveWidth            = 16.0 // 波动宽度
-	speedFactor          = 0.3  // 速度因子
-	saturationBase       = 0.6  // 基础饱和度
-	refreshIntervalMs    = 16   // TTY 模式刷新间隔（毫秒），约 60fps，动画更流畅（B11）
+	refreshIntervalMs    = 100
 	nonTTYRefreshMs      = 1000 // 非 TTY 模式刷新间隔（毫秒），避免管道输出刷屏
 	terminalDefaultWidth = 80   // 默认终端宽度
 )
-
-// isTerminalCache 缓存 stdout 是否为 TTY 的检测结果
-var isTerminalCache *bool
-
-// IsTerminal 检测 stdout 是否为终端（TTY）
-func IsTerminal() bool {
-	if isTerminalCache != nil {
-		return *isTerminalCache
-	}
-	result := term.IsTerminal(int(os.Stdout.Fd()))
-	isTerminalCache = &result
-	return result
-}
-
-// supportsColorCache 缓存终端彩色支持检测结果
-var supportsColorCache *bool
-
-// SupportsColor 检测当前终端是否支持 ANSI 彩色输出
-// 仅首次调用时检测，后续使用缓存
-func SupportsColor() bool {
-	if supportsColorCache != nil {
-		return *supportsColorCache
-	}
-	// 先检查 NO_COLOR 环境变量（符合 no-color.org 标准）
-	if os.Getenv("NO_COLOR") != "" {
-		result := false
-		supportsColorCache = &result
-		return result
-	}
-	// 使用 fatih/color 的内置检测（TERM、isatty 等）
-	noColor := color.NoColor
-	result := !noColor
-	supportsColorCache = &result
-	return result
-}
-
-// 进度条亮度范围
-var progressBarBrightness = [2]float64{0.5, 0.3}
 
 // globalProgressStop 全局进度条停止标志
 var globalProgressStop int32 = 0
@@ -119,10 +76,10 @@ type BarInner struct {
 
 // Bar 进度条
 type Bar struct {
-	inner     *BarInner
-	stopChan  chan struct{}
-	startTime time.Time
-	isTTY     bool // 是否为终端输出
+	inner    *BarInner
+	stopChan chan struct{}
+	finished chan struct{}
+	isTTY    bool // 是否为终端输出
 }
 
 // NewBar 创建新的进度条
@@ -140,10 +97,10 @@ func NewBar(count int, startStr, endStr string) *Bar {
 	}
 
 	bar := &Bar{
-		inner:     inner,
-		stopChan:  make(chan struct{}),
-		startTime: time.Now(),
-		isTTY:     IsTerminal(),
+		inner:    inner,
+		stopChan: make(chan struct{}),
+		finished: make(chan struct{}),
+		isTTY:    IsTerminal(),
 	}
 
 	// 启动渲染协程
@@ -154,30 +111,23 @@ func NewBar(count int, startStr, endStr string) *Bar {
 
 // runRenderLoop 渲染循环
 func (b *Bar) runRenderLoop() {
-	// 非 TTY 模式降频到每秒一次，避免管道/重定向场景刷屏
+	defer close(b.finished)
 	interval := refreshIntervalMs
 	if !b.isTTY {
 		interval = nonTTYRefreshMs
 	}
 	ticker := time.NewTicker(time.Duration(interval) * time.Millisecond)
 	defer ticker.Stop()
-
 	for {
 		select {
 		case <-b.stopChan:
 			b.renderOnce()
-			fmt.Println() // 换行
+			if b.isTTY {
+				fmt.Println()
+			}
 			return
 		case <-ticker.C:
-			// 检查全局停止标志
 			if IsProgressStopped() {
-				b.renderOnce()
-				fmt.Println()
-				return
-			}
-			if b.inner.isCompleted() {
-				b.renderOnce()
-				fmt.Println()
 				return
 			}
 			b.renderOnce()
@@ -218,47 +168,22 @@ func (b *Bar) renderOnce() {
 		total = 1
 	}
 
-	// 获取终端宽度
-	termWidth := getTerminalWidth()
-	reservedSpace := 20 + len(b.inner.startStr) + len(b.inner.endStr) + 10
-	barLength := termWidth - reservedSpace
-	if barLength < 10 {
-		barLength = 10
+	if currentPos < 0 {
+		currentPos = 0
 	}
-
-	// 计算进度
-	elapsed := time.Since(b.startTime)
-	progress := float64(currentPos) / float64(total)
 	if currentPos > total {
-		progress = 1.0
+		currentPos = total
 	}
-
-	// 构建输出（根据终端是否支持彩色选择不同格式）
-	var output string
-	if !b.isTTY {
-		// 非 TTY 模式：纯文本 + 换行，便于管道/重定向场景阅读
-		percent := progress * 100
-		output = fmt.Sprintf("%s [%.0f%%] %s\n",
-			textSnapshot.msg, percent, textSnapshot.prefix)
+	width := 0
+	if b.isTTY {
+		width = getTerminalWidth()
+	}
+	description := strings.TrimSpace(b.inner.startStr + textSnapshot.prefix + b.inner.endStr)
+	output := progressLine(currentPos, total, textSnapshot.msg, description, width)
+	if b.isTTY {
+		output = "\r" + output
 	} else {
-		// TTY 模式：构建彩色进度条
-		filled := int(progress * float64(barLength))
-		phase := math.Mod(elapsed.Seconds()*progressBarSpeed, 1.0)
-		barStr := b.buildProgressBar(barLength, filled, progress, phase, elapsed)
-
-		if SupportsColor() {
-			output = fmt.Sprintf("\r\x1b[K\x1b[33m%s\x1b[0m %s %s \x1b[32m%s\x1b[0m %s",
-				textSnapshot.msg, barStr, b.inner.startStr, textSnapshot.prefix, b.inner.endStr)
-		} else {
-			// 纯文本回退：用 #- 字符组成进度条
-			percent := progress * 100
-			plainBar := fmt.Sprintf("[%s%s] %3.0f%%",
-				strings.Repeat("#", filled),
-				strings.Repeat("-", barLength-filled),
-				percent)
-			output = fmt.Sprintf("\r\x1b[K%s %s %s",
-				textSnapshot.msg, plainBar, textSnapshot.prefix)
-		}
+		output += "\n"
 	}
 
 	// 输出到终端；下游（如管道）已关闭时安全退出，避免空转与刷屏（B11）
@@ -278,100 +203,36 @@ func handleStdoutWriteError(err error) {
 	}
 }
 
-// buildProgressBar 构建进度条
-func (b *Bar) buildProgressBar(barLength, filled int, progress, phase float64, elapsed time.Duration) string {
-	barStr := ""
-	unfilledBg := [3]uint8{70, 70, 70} // 灰色背景
-
-	// 百分比文本
-	percentContent := fmt.Sprintf(" %4.1f%% ", progress*100)
-	percentChars := []rune(percentContent)
-	percentLen := len(percentChars)
-
-	startIndex := barLength/2 - percentLen/2
-	if startIndex < 0 {
-		startIndex = 0
+// width=0 表示输出到管道，只打印计数、百分比和状态。
+func progressLine(pos, total int, msg, description string, width int) string {
+	progress := float64(pos) / float64(total)
+	percent := fmt.Sprintf("%3.0f%%", progress*100)
+	count := Out.Number.Render(msg)
+	label := Out.Info.Render(description)
+	if description == "完成" {
+		label = Out.Success.Render("OK 完成")
+		description = "OK 完成"
 	}
-	if startIndex > barLength-percentLen {
-		startIndex = barLength - percentLen
+	n := width - displayWidth(msg) - displayWidth(description) - len(percent) - 4
+	bar := ""
+	if n >= 4 {
+		filled := int(progress * float64(n))
+		bar = Out.Success.Render(strings.Repeat("█", filled)) + Out.Muted.Render(strings.Repeat("░", n-filled)) + " "
 	}
-	endIndex := startIndex + percentLen
-
-	for i := 0; i < barLength; i++ {
-		isFilled := i < filled
-		isPercentChar := i >= startIndex && i < endIndex
-		percentIndex := 0
-		if isPercentChar {
-			percentIndex = i - startIndex
+	line := strings.TrimSpace(count + " " + bar + Out.Number.Render(percent) + " " + label)
+	if width > 0 && n < 4 {
+		plain := strings.TrimSpace(msg + " " + percent + " " + description)
+		if displayWidth(plain) >= width {
+			return Out.Number.Render(percent)
 		}
-
-		// 计算颜色
-		hue := math.Mod(1.0-float64(i)/float64(barLength)+phase, 1.0)
-
-		t := math.Mod(elapsed.Seconds()*speedFactor, 1.0)
-		barLengthF64 := float64(barLength)
-		iF64 := float64(i)
-
-		mu := t * barLengthF64
-		distanceRaw := math.Abs(iF64 - mu)
-		distanceWrap := barLengthF64 - distanceRaw
-		distance := math.Min(distanceRaw, distanceWrap)
-
-		distanceRatio := distance / waveWidth
-		attenuation := math.Exp(-distanceRatio * distanceRatio)
-		brightness := progressBarBrightness[0] + progressBarBrightness[1]*attenuation
-		saturation := saturationBase * (0.6 + 0.4*attenuation)
-		r, g, bb := hsvToRGB(hue, saturation, brightness)
-
-		var bgR, bgG, bgB uint8
-		if isFilled {
-			bgR, bgG, bgB = r, g, bb
-		} else {
-			bgR, bgG, bgB = unfilledBg[0], unfilledBg[1], unfilledBg[2]
-		}
-
-		if isPercentChar && percentIndex < len(percentChars) {
-			c := percentChars[percentIndex]
-			barStr += fmt.Sprintf("\x1b[48;2;%d;%d;%dm\x1b[1;97m%c\x1b[0m", bgR, bgG, bgB, c)
-		} else {
-			barStr += fmt.Sprintf("\x1b[48;2;%d;%d;%dm \x1b[0m", bgR, bgG, bgB)
-		}
+		line += strings.Repeat(" ", width-1-displayWidth(plain))
 	}
-
-	return barStr
+	return line
 }
 
-// hsvToRGB HSV 转 RGB
-func hsvToRGB(h, s, v float64) (uint8, uint8, uint8) {
-	i := int(math.Floor(h * 6))
-	f := h*6 - float64(i)
-	p := v * (1 - s)
-	q := v * (1 - f*s)
-	t := v * (1 - (1-f)*s)
-
-	var r, g, b float64
-	switch i % 6 {
-	case 0:
-		r, g, b = v, t, p
-	case 1:
-		r, g, b = q, v, p
-	case 2:
-		r, g, b = p, v, t
-	case 3:
-		r, g, b = p, q, v
-	case 4:
-		r, g, b = t, p, v
-	default:
-		r, g, b = v, p, q
-	}
-
-	return uint8(r * 255), uint8(g * 255), uint8(b * 255)
-}
-
-// getTerminalWidth 获取终端宽度
 func getTerminalWidth() int {
 	width, _, err := term.GetSize(int(os.Stdout.Fd()))
-	if err != nil || width < 20 {
+	if err != nil || width <= 0 {
 		return terminalDefaultWidth
 	}
 	return width
@@ -392,18 +253,10 @@ func (b *Bar) Update(pos int, msg string, prefix string) {
 
 // Done 完成进度条
 func (b *Bar) Done() {
-	if IsProgressStopped() { // 全局已停止时渲染协程自行检测退出，无需 close
-		return
+	if b.inner.markCompleted() {
+		close(b.stopChan)
 	}
-	// 仅首次调用负责 close（B-5）：并发双调用不再触发 close of closed channel
-	if !b.inner.markCompleted() {
-		return
-	}
-	close(b.stopChan)
-
-	// 等待渲染完成
-	time.Sleep(refreshIntervalMs * 2 * time.Millisecond)
-	os.Stdout.Sync()
+	<-b.finished
 }
 
 // NewPingBar 创建延迟测速进度条

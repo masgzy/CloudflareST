@@ -22,57 +22,164 @@ package utils
 
 import (
 	"fmt"
+	"os"
+	"regexp"
+	"strings"
 
-	"github.com/fatih/color"
+	catppuccin "github.com/catppuccin/go"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
+	"golang.org/x/term"
 )
 
-// 由专业的库来处理多平台的颜色输出效果
-var (
-	Red     = color.New(color.FgRed)                // 红色 31
-	Green   = color.New(color.FgGreen)              // 绿色 32
-	Yellow  = color.New(color.FgYellow)             // 黄色 33
-	Blue    = color.New(color.FgBlue, color.Bold)   // 蓝色 34
-	Magenta = color.New(color.FgMagenta)            // 紫红色 35
-	Cyan    = color.New(color.FgHiCyan, color.Bold) // 青色 36
-	White   = color.New(color.FgWhite)              // 白色 37
-)
-
-// 日志前缀着色（B10）：仅前缀带颜色、正文保持默认色，替代「整行着色 / 纯文本前缀」。
-// NO_COLOR 环境变量或非 TTY 场景下，fatih/color 自动退化为纯文本前缀。
-var (
-	prefixInfo  = color.New(color.FgHiCyan, color.Bold)   // [信息] 青
-	prefixWarn  = color.New(color.FgHiYellow, color.Bold) // [警告] 黄
-	prefixError = color.New(color.FgRed, color.Bold)      // [错误] 红
-	prefixTip   = color.New(color.FgYellow)               // [提示] 黄
-	prefixDebug = color.New(color.FgMagenta)              // [调试] 紫红
-)
-
-// logPrefixf 输出「彩色前缀 + 正文」的统一入口（正文自动换行，format 末尾无需 \n）
-func logPrefixf(p *color.Color, prefix, format string, a ...interface{}) {
-	fmt.Println(p.Sprint(prefix), fmt.Sprintf(format, a...))
+// Theme 的每套样式独立绑定 stdout 或 stderr。
+type Theme struct {
+	Title, Body, Muted, Success, Warn, Error, Path, Number, Info, Keyword lipgloss.Style
+	Color                                                                 bool
 }
 
-// Info 输出 [信息] 级别日志（青色前缀）
-func Info(format string, a ...interface{}) {
-	logPrefixf(prefixInfo, "[信息]", format, a...)
+func colorEnabled(mode string, tty bool) bool {
+	if os.Getenv("NO_COLOR") != "" || strings.EqualFold(os.Getenv("TERM"), "dumb") || os.Getenv("CLICOLOR") == "0" || mode == "never" {
+		return false
+	}
+	if mode == "always" {
+		return true
+	}
+	for _, k := range []string{"FORCE_COLOR", "CLICOLOR_FORCE"} {
+		if v := os.Getenv(k); v != "" && v != "0" {
+			return true
+		}
+	}
+	return tty
 }
 
-// Warn 输出 [警告] 级别日志（黄色前缀）
-func Warn(format string, a ...interface{}) {
-	logPrefixf(prefixWarn, "[警告]", format, a...)
+// 只读取终端提供的背景提示，不向终端发送查询，也不读取 stdin。
+func lightBackground() bool {
+	v := os.Getenv("COLORFGBG")
+	i := strings.LastIndexByte(v, ';')
+	if i < 0 {
+		return false
+	}
+	switch strings.TrimSpace(v[i+1:]) {
+	case "7", "15":
+		return true
+	}
+	return false
 }
 
-// Error 输出 [错误] 级别日志（红色前缀）
-func Error(format string, a ...interface{}) {
-	logPrefixf(prefixError, "[错误]", format, a...)
+func newTheme(file *os.File, mode, flavor string) Theme {
+	palette := catppuccin.Mocha
+	if flavor == "latte" || (flavor == "auto" && lightBackground()) {
+		palette = catppuccin.Latte
+	}
+	tty := term.IsTerminal(int(file.Fd()))
+	enabled := colorEnabled(mode, tty)
+	r := lipgloss.NewRenderer(file)
+	// 仅显式强制彩色时覆盖色深；自动模式保留每个流的探测结果。
+	switch {
+	case !enabled:
+		r.SetColorProfile(termenv.Ascii)
+	case colorEnabled(mode, false):
+		r.SetColorProfile(termenv.TrueColor)
+	default:
+		enabled = r.ColorProfile() != termenv.Ascii
+	}
+	style := func(c catppuccin.Color) lipgloss.Style {
+		return r.NewStyle().Foreground(lipgloss.Color(c.Hex)).TabWidth(-1)
+	}
+	return Theme{
+		Title: style(palette.Mauve()).Bold(true), Body: style(palette.Text()), Muted: style(palette.Subtext0()),
+		Success: style(palette.Green()).Bold(true), Warn: style(palette.Peach()).Bold(true), Error: style(palette.Red()).Bold(true),
+		Path: style(palette.Blue()), Number: style(palette.Yellow()), Info: style(palette.Sky()), Keyword: style(palette.Pink()).Bold(true),
+		Color: enabled,
+	}
 }
 
-// Tip 输出 [提示] 级别日志（黄色前缀）
-func Tip(format string, a ...interface{}) {
-	logPrefixf(prefixTip, "[提示]", format, a...)
+var Out = newTheme(os.Stdout, "auto", "auto")
+var Err = newTheme(os.Stderr, "auto", "auto")
+
+// ConfigureTheme 在测速协程启动前调用。
+func ConfigureTheme(mode, flavor string) error {
+	Out = newTheme(os.Stdout, mode, flavor)
+	Err = newTheme(os.Stderr, mode, flavor)
+	if mode != "auto" && mode != "always" && mode != "never" {
+		return fmt.Errorf("--color 仅支持 auto、always 或 never")
+	}
+	if flavor != "auto" && flavor != "mocha" && flavor != "latte" {
+		return fmt.Errorf("--theme 仅支持 auto、mocha 或 latte")
+	}
+	return nil
 }
 
-// Debugf 输出 [调试] 级别日志（紫红色前缀），仅 -debug 模式下由调用方启用
-func Debugf(format string, a ...interface{}) {
-	logPrefixf(prefixDebug, "[调试]", format, a...)
+// PrepareConsole 让支持虚拟终端的 Windows 控制台正确显示颜色。
+func PrepareConsole() func() {
+	restoreOut, _ := termenv.EnableVirtualTerminalProcessing(termenv.NewOutput(os.Stdout))
+	restoreErr, _ := termenv.EnableVirtualTerminalProcessing(termenv.NewOutput(os.Stderr))
+	return func() { _ = restoreErr(); _ = restoreOut() }
 }
+
+func IsTerminal() bool    { return term.IsTerminal(int(os.Stdout.Fd())) }
+func SupportsColor() bool { return Out.Color }
+
+var tokens = regexp.MustCompile(`https?://[a-zA-Z0-9./:_%?=&+~#-]+|\[--?[a-z][a-z0-9-]*\]|--?[a-z][a-z0-9-]*|\b[0-9]+(\.[0-9]+)*\b%?`)
+
+// Highlight 对原始文本分段着色，避免重复渲染样式。
+func (t *Theme) Highlight(s string) string {
+	if strings.Contains(s, "\n") {
+		lines := strings.Split(s, "\n")
+		for i, v := range lines {
+			lines[i] = t.Highlight(v)
+		}
+		return strings.Join(lines, "\n")
+	}
+	if !t.Color {
+		return s
+	}
+	var b strings.Builder
+	offset := 0
+	for _, m := range tokens.FindAllStringIndex(s, -1) {
+		v := s[m[0]:m[1]]
+		if v[0] == '-' && m[0] > 0 {
+			prev := s[m[0]-1]
+			if prev >= 'a' && prev <= 'z' || prev >= 'A' && prev <= 'Z' || prev >= '0' && prev <= '9' || strings.ContainsRune("_./-", rune(prev)) {
+				continue
+			}
+		}
+		if offset < m[0] {
+			b.WriteString(t.Body.Render(s[offset:m[0]]))
+		}
+		style := t.Number
+		switch v[0] {
+		case 'h':
+			style = t.Path
+		case '[', '-':
+			style = t.Keyword
+		}
+		b.WriteString(style.Render(v))
+		offset = m[1]
+	}
+	if offset < len(s) {
+		b.WriteString(t.Body.Render(s[offset:]))
+	}
+	return b.String()
+}
+
+func Info(format string, a ...any) {
+	fmt.Println(Out.Info.Render("i [信息]"), Out.Highlight(fmt.Sprintf(format, a...)))
+}
+func Success(format string, a ...any) {
+	fmt.Println(Out.Success.Render("OK"), Out.Highlight(fmt.Sprintf(format, a...)))
+}
+func Warn(format string, a ...any) {
+	fmt.Println(Out.Warn.Render("! [警告]"), Out.Highlight(fmt.Sprintf(format, a...)))
+}
+func Error(format string, a ...any) {
+	fmt.Fprintln(os.Stderr, Err.Error.Render("X [错误]"), Err.Highlight(fmt.Sprintf(format, a...)))
+}
+func Tip(format string, a ...any) {
+	fmt.Println(Out.Muted.Render("i [提示]"), Out.Highlight(fmt.Sprintf(format, a...)))
+}
+func Debugf(format string, a ...any) {
+	fmt.Println(Out.Muted.Render("i [调试]"), Out.Highlight(fmt.Sprintf(format, a...)))
+}
+func Fatalf(format string, a ...any) { Error(format, a...); os.Exit(1) }

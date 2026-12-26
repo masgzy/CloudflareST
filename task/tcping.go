@@ -121,9 +121,9 @@ func (p *Ping) Run() utils.PingDelaySet {
 		return p.csv
 	}
 	if Httping {
-		fmt.Printf("开始延迟测速（模式：HTTP, 端口：%d, 范围：%v ~ %v ms, 丢包：%.2f）\n", TCPPort, utils.InputMinDelay.Milliseconds(), utils.InputMaxDelay.Milliseconds(), utils.InputMaxLossRate)
+		utils.Info("开始延迟测速（模式：HTTP, 端口：%d, 范围：%v ~ %v ms, 丢包：%.2f）", TCPPort, utils.InputMinDelay.Milliseconds(), utils.InputMaxDelay.Milliseconds(), utils.InputMaxLossRate)
 	} else {
-		fmt.Printf("开始延迟测速（模式：TCP, 端口：%d, 范围：%v ~ %v ms, 丢包：%.2f）\n", TCPPort, utils.InputMinDelay.Milliseconds(), utils.InputMaxDelay.Milliseconds(), utils.InputMaxLossRate)
+		utils.Info("开始延迟测速（模式：TCP, 端口：%d, 范围：%v ~ %v ms, 丢包：%.2f）", TCPPort, utils.InputMinDelay.Milliseconds(), utils.InputMaxDelay.Milliseconds(), utils.InputMaxLossRate)
 	}
 	for _, ip := range p.ips {
 		// 检查是否需要提前停止（局部或全局）
@@ -255,7 +255,7 @@ func (p *Ping) tcpingHandler(ip *net.IPAddr) {
 	if atomic.LoadInt32(&p.earlyStop) == 1 || atomic.LoadInt32(&GlobalEarlyStop) == 1 {
 		// 更新进度条
 		usable := atomic.LoadInt32(&p.usableCount)
-		p.bar.Update(done, fmt.Sprintf("%d/%d", done, len(p.ips)), fmt.Sprintf("\x1b[37m可用:\x1b[0m \x1b[92m%d\x1b[0m", usable))
+		p.bar.Update(done, fmt.Sprintf("%d/%d", done, len(p.ips)), fmt.Sprintf("可用: %d", usable))
 		return
 	}
 
@@ -279,5 +279,5 @@ func (p *Ping) tcpingHandler(ip *net.IPAddr) {
 
 	// 更新进度条：显示已完成的和可用数量
 	usable := atomic.LoadInt32(&p.usableCount)
-	p.bar.Update(done, fmt.Sprintf("%d/%d", done, len(p.ips)), fmt.Sprintf("\x1b[37m可用:\x1b[0m \x1b[92m%d\x1b[0m", usable))
+	p.bar.Update(done, fmt.Sprintf("%d/%d", done, len(p.ips)), fmt.Sprintf("可用: %d", usable))
 }

@@ -61,7 +61,7 @@ func TestGetColo(ipSet utils.PingDelaySet) utils.PingDelaySet {
 		return ipSet
 	}
 
-	fmt.Printf("开始获取地区码（数量：%d, 并发：%d, 地址：%s）\n", len(targets), Routines, URL)
+	utils.Info("开始获取地区码（数量：%d, 并发：%d, 地址：%s）", len(targets), Routines, URL)
 	bar := utils.NewPingBar(len(targets))
 	sem := newWeightedSemaphore(int64(Routines))
 	wg := &sync.WaitGroup{}
@@ -97,7 +97,7 @@ func TestGetColo(ipSet utils.PingDelaySet) utils.PingDelaySet {
 				filtered = append(filtered, ipSet[i])
 			}
 		}
-		fmt.Printf("地区码过滤（[-cfcolo]）：%d → %d\n", len(ipSet), len(filtered))
+		utils.Info("地区码过滤（[-cfcolo]）：%d → %d", len(ipSet), len(filtered))
 		return filtered
 	}
 	return ipSet

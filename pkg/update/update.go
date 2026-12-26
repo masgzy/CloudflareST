@@ -393,7 +393,7 @@ func verifyChecksum(archivePath, asset string) error {
 		return fmt.Errorf("更新包校验和不匹配！期望 %s，实际 %s，下载可能被篡改或损坏，已中止更新", expected, actual)
 	}
 	lastVerifyMode = "sha256"
-	fmt.Println("更新包校验和验证通过 (SHA256 OK)。")
+	utils.Success("更新包校验和验证通过 (SHA256 OK)。")
 	return nil
 }
 
@@ -423,7 +423,7 @@ func PerformUpdate(ctx context.Context) error {
 		}
 	}
 
-	fmt.Printf("正在下载 %s ...\n", downloadURL)
+	utils.Info("正在下载 %s ...", downloadURL)
 
 	tmpDir, err := os.MkdirTemp("", "cfst-update-*")
 	if err != nil {
@@ -439,7 +439,7 @@ func PerformUpdate(ctx context.Context) error {
 	if err := verifyChecksum(archivePath, archiveName); err != nil {
 		return err
 	}
-	fmt.Println("下载完成，正在解压...")
+	utils.Success("下载完成，正在解压...")
 
 	extractDir := filepath.Join(tmpDir, "extract")
 	if err := os.MkdirAll(extractDir, 0o755); err != nil {
@@ -695,15 +695,15 @@ func appendUpdateLog(exePath, fromVer, toVer string) {
 	logPath := filepath.Join(filepath.Dir(exePath), "cfst_update.log")
 	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
-		fmt.Printf("（提示）无法写入更新日志 %s: %v\n", logPath, err)
+		utils.Warn("无法写入更新日志 %s: %v", logPath, err)
 		return
 	}
 	defer f.Close()
 	if _, err := f.WriteString(entry); err != nil {
-		fmt.Printf("（提示）无法写入更新日志 %s: %v\n", logPath, err)
+		utils.Warn("无法写入更新日志 %s: %v", logPath, err)
 		return
 	}
-	fmt.Printf("更新记录已写入 %s\n", logPath)
+	fmt.Println(utils.Out.Success.Render("OK"), utils.Out.Body.Render("更新记录已写入 ")+utils.Out.Path.Render(logPath))
 }
 
 // replaceBinary 直接覆盖当前二进制（POSIX）。
@@ -727,7 +727,7 @@ func replaceBinary(current, new string) error {
 		os.Remove(tmp)
 		return err
 	}
-	fmt.Printf("更新完成，新版本已写入 %s\n", current)
+	fmt.Println(utils.Out.Success.Render("OK"), utils.Out.Body.Render("更新完成，新版本已写入 ")+utils.Out.Path.Render(current))
 	return nil
 }
 
@@ -776,8 +776,8 @@ exit /b 1
 		return err
 	}
 	appendUpdateLog(current, localVersion, LatestVersion)
-	fmt.Printf("已暂存新版本到 %s\n", stagePath)
-	fmt.Println("按回车键关闭当前程序并完成更新（将自动重启）...")
+	fmt.Println(utils.Out.Success.Render("OK"), utils.Out.Body.Render("已暂存新版本到 ")+utils.Out.Path.Render(stagePath))
+	utils.Tip("按回车键关闭当前程序并完成更新（将自动重启）...")
 	_, _ = bufio.NewReader(os.Stdin).ReadString('\n') // 读到 EOF（Ctrl+C/D）同样继续更新流程
 	cmd := exec.Command("cmd", "/c", "start", "", batPath)
 	if err := cmd.Start(); err != nil {
