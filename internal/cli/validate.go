@@ -32,10 +32,14 @@ import (
 func (o *options) validate(set map[string]bool) error {
 	if o.useIPv6 {
 		if set["f"] {
-			utils.Tip("已同时指定 [-ipv6] 与 [-f]，优先使用 [-f] 指定的 IP 文件。")
+			utils.Tip("已同时指定 [-ipv6] 与 [-f]，使用 [-f] 指定的 IP 文件；若同时指定 [-ip]，也会合并命令行条目。")
 		} else {
 			o.IPFile = "ipv6.txt"
 		}
+	}
+	if o.IPText != "" && !set["f"] && !o.useIPv6 {
+		// -f 有默认值，未显式指定时保持 -ip 的历史独立行为，不隐式加载 ip.txt。
+		o.IPFile = ""
 	}
 	// -tll 高于 -tl 时自动钳制到上限，避免上下限矛盾导致过滤结果全为空
 	if o.minDelay > o.maxDelay {

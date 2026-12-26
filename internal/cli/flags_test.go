@@ -47,3 +47,22 @@ func TestLegacyOptions(t *testing.T) {
 		}
 	}
 }
+
+func TestIPSourceOptions(t *testing.T) {
+	run, code := Parse([]string{"-ip", "1.1.1.1"}, "")
+	if !run || code != 0 || task.IPFile != "" || task.IPText != "1.1.1.1" {
+		t.Fatal("-ip alone should not implicitly load the default file")
+	}
+	run, code = Parse([]string{"-ip", "1.1.1.1", "-f", "custom.txt"}, "")
+	if !run || code != 0 || task.IPFile != "custom.txt" || task.IPText != "1.1.1.1" {
+		t.Fatal("explicit -f and -ip should both be retained for merging")
+	}
+	run, code = Parse([]string{"-ip", "1.1.1.1", "-ipv6"}, "")
+	if !run || code != 0 || task.IPFile != "ipv6.txt" || task.IPText != "1.1.1.1" {
+		t.Fatal("-ipv6 and -ip should both be retained for merging")
+	}
+	run, code = Parse([]string{"-ipv6", "-f", "ip.txt", "-ip", "1.1.1.1"}, "")
+	if !run || code != 0 || task.IPFile != "ip.txt" || task.IPText != "1.1.1.1" {
+		t.Fatal("explicit -f should override -ipv6 without dropping -ip")
+	}
+}

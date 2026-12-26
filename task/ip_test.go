@@ -17,7 +17,7 @@ func resetIPGlobals(t *testing.T) {
 		IPText, IPFile, TestAll = oldIPText, oldIPFile, oldTestAll
 		IPPortMap, IPPortFromUser = oldPortMap, oldPortUser
 	})
-	IPText, IPFile, TestAll = "", defaultInputFile, false
+	IPText, IPFile, TestAll = "", "", false
 	IPPortMap = make(map[string]int)
 	IPPortFromUser = make(map[string]bool)
 }
@@ -150,20 +150,29 @@ func TestCollectIPSourcesFromFile(t *testing.T) {
 	}
 }
 
-func TestCollectIPSourcesParamPriority(t *testing.T) {
+func TestCollectIPSourcesMergeParamAndFile(t *testing.T) {
 	resetIPGlobals(t)
 	file := filepath.Join(t.TempDir(), "ip.txt")
-	if err := os.WriteFile(file, []byte("5.5.5.0/24\n"), 0o644); err != nil {
+	if err := os.WriteFile(file, []byte("2.2.2.0/24\n1.1.1.0/24\n3.3.3.0/24=10\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	IPFile = file
-	IPText = "1.1.1.0/24"
+	IPText = "1.1.1.0/24,4.4.4.0/24"
 	entries, err := collectIPSources()
 	if err != nil {
 		t.Fatalf("意外报错: %v", err)
 	}
-	if len(entries) != 1 || entries[0].ipPart != "1.1.1.0/24" {
-		t.Errorf("[-ip] 应优先于 [-f]: %+v", entries)
+	if len(entries) != 4 {
+		t.Fatalf("期望合并后保留 4 个唯一条目，实际 %d: %+v", len(entries), entries)
+	}
+	want := []string{"1.1.1.0/24", "4.4.4.0/24", "2.2.2.0/24", "3.3.3.0/24"}
+	for i, entry := range entries {
+		if entry.ipPart != want[i] {
+			t.Errorf("条目 %d = %q，期望 %q", i, entry.ipPart, want[i])
+		}
+	}
+	if entries[3].count != 10 || entries[2].line != 1 || entries[3].line != 3 {
+		t.Errorf("文件来源行号或采样数量丢失: %+v", entries)
 	}
 }
 

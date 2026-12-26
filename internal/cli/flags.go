@@ -69,9 +69,9 @@ func newFlags(o *options) *flag.FlagSet {
 	fs := flag.NewFlagSet("cfst", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.Usage = func() {}
-	fs.StringVar(&o.IPFile, "f", "ip.txt", "IP段数据文件；如路径含有空格请加上引号；支持其他 CDN IP段；(默认 ip.txt)\n支持 # 与 // 开头的注释行，重复的 IP 段会自动去重；同样支持端口与「网段=数量」写法")
-	fs.StringVar(&o.IPText, "ip", "", "指定IP段数据；直接通过参数指定要测速的 IP 段数据，英文逗号分隔；(默认 空)\n支持指定端口：单个IP → 1.1.1.1:443、IPv4网段 → 1.1.1.0/24:443、IPv6 → [::1]:443、IPv6网段 → [2606:4700::/32]:443\n指定端口时不要带 /32 后缀，程序会自动处理\n支持指定数量：网段=数量 → 2606:4700::/48=1000，对该网段均匀采样最多 1000 个 IP（搭配 -tn 更高效）")
-	fs.BoolVar(&o.useIPv6, "ipv6", false, "使用自带的 ipv6.txt 数据文件；等效于 [-f ipv6.txt]（与 -f 同时指定时优先 -f）")
+	fs.StringVar(&o.IPFile, "f", "ip.txt", "IP段数据文件；如路径含有空格请加上引号；支持其他 CDN IP段；(默认 ip.txt)\n支持 # 与 // 开头的注释行，重复的 IP 段会自动去重；同样支持端口与「网段=数量」写法；与 [-ip] 同时指定时合并")
+	fs.StringVar(&o.IPText, "ip", "", "指定IP段数据；直接通过参数指定要测速的 IP 段数据，英文逗号分隔；(默认 空)\n与显式指定的 [-f] 文件合并（命令行条目优先，重复条目去重）\n支持指定端口：单个IP → 1.1.1.1:443、IPv4网段 → 1.1.1.0/24:443、IPv6 → [::1]:443、IPv6网段 → [2606:4700::/32]:443\n指定端口时不要带 /32 后缀，程序会自动处理\n支持指定数量：网段=数量 → 2606:4700::/48=1000，对该网段均匀采样最多 1000 个 IP（搭配 -tn 更高效）")
+	fs.BoolVar(&o.useIPv6, "ipv6", false, "使用自带的 ipv6.txt 数据文件；等效于 [-f ipv6.txt]（与 [-ip] 同时指定时合并）")
 	fs.StringVar(&o.URL, "url", task.DefaultURL, "指定延迟测速地址；HTTPing 延迟测速与 [-getcolo] 获取地区码时使用的地址（需 CF 托管域名），\n默认地址由 CF 边缘直接应答、响应快，适合高频小请求，建议自建；\n需以 http:// 或 https:// 协议前缀开头；下载测速地址已分离，请使用 [-durl]")
 	fs.StringVar(&o.DURL, "durl", task.DefaultDownloadURL, "指定下载测速地址；需为 CF 托管的可直接下载大文件（默认 Parallels 官方 200.9MB 安装包，\n商业公司稳定、带宽充足）；需以 http:// 或 https:// 协议前缀开头")
 	fs.IntVar(&o.TCPPort, "tp", 443, "指定测速端口；延迟测速/下载测速时使用的端口；(默认 443 端口)\n-httping 模式下若未显式指定 -tp，会按测速地址协议自动选择（http → 80、https → 443）")

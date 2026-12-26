@@ -300,15 +300,16 @@ func parseSourceEntry(raw string) (ipSourceEntry, error) {
 	return entry, nil
 }
 
-// collectIPSources 收集、清理并去重 IP 来源条目
-// 优先级：-ip 参数 > -f 文件（与历史行为一致）；仅对生效的来源做去重
-// 去重按清理后的原始文本匹配（保留首次出现顺序）
+// collectIPSources 收集、清理并去重 IP 来源条目。
+// 同时指定 -ip 与 -f 时按 -ip、文件的顺序合并；去重按清理后的原始文本匹配，保留首次出现顺序。
 func collectIPSources() ([]ipSourceEntry, error) {
 	var lines []string
-	var lineNos []int // 文件来源时的物理行号（与 lines 平行）；-ip 参数来源时为空
+	var lineNos []int // 与 lines 对齐，文件条目记录物理行号，命令行条目记为 0
 	if IPText != "" { // 从参数中获取 IP 段数据（英文逗号分隔）
 		lines = strings.Split(IPText, ",")
-	} else { // 从文件中获取 IP 段数据
+		lineNos = make([]int, len(lines)) // 与命令行条目对齐；0 表示参数来源
+	}
+	if IPFile != "" || IPText == "" { // 显式文件与 -ip 合并；没有 -ip 时沿用默认文件
 		if IPFile == "" {
 			IPFile = defaultInputFile
 		}
@@ -347,9 +348,7 @@ func collectIPSources() ([]ipSourceEntry, error) {
 		if err != nil {
 			return nil, err
 		}
-		if i < len(lineNos) {
-			entry.line = lineNos[i]
-		}
+		entry.line = lineNos[i]
 		entries = append(entries, entry)
 	}
 	return entries, nil

@@ -25,6 +25,7 @@ import (
 	_ "embed"
 	"fmt"
 	"os"
+	"os/signal"
 	"runtime"
 	"strings"
 	"sync/atomic"
@@ -54,6 +55,28 @@ func run() int {
 
 	// 随机源已统一 crypto/rand（B-3），无需再显式播种
 	task.ValidateBindIntf() // 验证绑定接口参数是否有效
+	stopOnInterrupt := make(chan struct{})
+	interrupts := make(chan os.Signal, 2)
+	signal.Notify(interrupts, os.Interrupt)
+	go func() {
+		select {
+		case <-stopOnInterrupt:
+			return
+		case <-interrupts:
+			if utils.IsTerminal() {
+				fmt.Println()
+			}
+			utils.Info("收到中断信号，正在停止测速并结算当前结果…")
+			atomic.StoreInt32(&task.GlobalEarlyStop, 1)
+		}
+		// 第一次 Ctrl+C 请求正常结算；再次按下则立即退出。
+		select {
+		case <-stopOnInterrupt:
+			return
+		case <-interrupts:
+			os.Exit(130)
+		}
+	}()
 
 	// 如果设置了程序超时时间，启动超时处理 goroutine
 	if task.ProgramTimeout > 0 {
@@ -98,6 +121,8 @@ func run() int {
 	speedData := task.TestDownloadSpeed(pingData)
 	csvErr := utils.ExportCsv(speedData)
 	speedData.Print()
+	signal.Stop(interrupts)
+	close(stopOnInterrupt)
 	if csvErr != nil {
 		utils.Error("%v", csvErr)
 		endPrint()

@@ -126,7 +126,8 @@ chmod +x cfst
 ### 结果示例
 
 测速完毕后，默认会显示**最快的 10 个 IP**（下图为格式示意，含延迟测速进度条、
-下载测速实时速度与框线结果表格；IP 和测速数值为示意数据）：
+下载测速实时速度与框线结果表格；IP 和测速数值为示意数据）。进度条使用 Catppuccin
+主题色渐变，并随当前终端主题切换配色。
 
 ![测速结果示例](docs/result_example.png)
 
@@ -264,10 +265,12 @@ https://github.com/masgzy/CloudflareST
         显示结果数量；测速后直接显示指定数量的结果，为 0 时不显示结果直接退出；(默认 10 个)
     -f ip.txt
         IP段数据文件；如路径含有空格请加上引号；支持其他 CDN IP段；(默认 ip.txt)
+        与 [-ip] 同时指定时合并，先处理 [-ip] 条目，再处理文件条目；重复条目只保留首次出现
     -ipv6
-        使用自带的 ipv6.txt 数据文件；等效于 [-f ipv6.txt]
+        使用自带的 ipv6.txt 数据文件；等效于 [-f ipv6.txt]；可与 [-ip] 合并使用
     -ip 1.1.1.1,2.2.2.2/24,2606:4700::/32
         指定IP段数据；直接通过参数指定要测速的 IP 段数据，英文逗号分隔；(默认 空)
+        单独使用时只读取此参数；与显式指定的 [-f] 文件（或 [-ipv6]）同时使用时合并，命令行条目在前
         支持指定端口：单个IP → 1.1.1.1:443、IPv4网段 → 1.1.1.0/24:443、IPv6 → [::1]:443、IPv6网段 → [2606:4700::/32]:443
         注意：指定端口时不要带 /32 后缀，程序会自动处理
     -o result.csv
@@ -331,6 +334,10 @@ https://github.com/masgzy/CloudflareST
 程序分别检测标准输出和标准错误，自动模式按终端能力选择色深，默认重定向时不输出颜色。非空的 `NO_COLOR`、`TERM=dumb` 或 `CLICOLOR=0` 优先禁色，其次采用 `--color never|always`。自动模式下，非空且不为 `0` 的 `FORCE_COLOR` 或 `CLICOLOR_FORCE` 可以开启彩色输出。
 
 配色参考 [catppuccin-cli-skill](https://github.com/masgzy/catppuccin-cli-skill)（CC BY 4.0），使用官方 Go 调色板和 Lip Gloss v1。源码构建需要 Go 1.19 或更高版本。
+
+### 中途停止与暂停
+
+测速过程中按一次 `Ctrl+C` 会停止继续派发测速任务，并在当前请求收敛后导出、显示已取得的结果；再次按 `Ctrl+C` 会立即退出。正在进行的网络请求可能要等到请求超时或当前下载块结束。Unix 终端可按 `Ctrl+Z` 暂停进程，再用 `fg` 恢复；暂停期间由操作系统挂起整个进程。
 
 ### 界面解释
 
@@ -1146,7 +1153,7 @@ go build -o Releases/cfst_windows_386/cfst.exe -ldflags "-s -w -X main.version=$
 
 ## 开发计划
 
-尚未实现的功能与优化统一记录在 [TODO.md](TODO.md)（如 ICMP Ping 模式、框线结果表格、一键安装脚本等），欢迎按需取用 / 提 PR。
+尚未实现的功能与优化统一记录在 [TODO.md](TODO.md)（如 ICMP Ping、CIDR 默认均匀采样、下载速度中位数-MAD 加权等），欢迎按需取用 / 提 PR。已完成的功能不再列为待办。
 
 ****
 

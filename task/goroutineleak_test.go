@@ -46,7 +46,7 @@ func TestGoroutineLeakProfile(t *testing.T) {
 	port := srv.Listener.Addr().(*net.TCPAddr).Port
 
 	// 保存被测全局参数，测试结束后还原，避免污染同包其他测试
-	oldIPText, oldURL, oldDURL := IPText, URL, DURL
+	oldIPText, oldIPFile, oldURL, oldDURL := IPText, IPFile, URL, DURL
 	oldPingTimes, oldTestCount, oldRoutines := PingTimes, TestCount, Routines
 	oldTimeout, oldTargetNum, oldTotalNum := Timeout, TargetNum, TotalNum
 	oldEarlyStop, oldDisable, oldGetColo, oldAllIP := GlobalEarlyStop, Disable, ForceGetColo, TestAll
@@ -60,6 +60,7 @@ func TestGoroutineLeakProfile(t *testing.T) {
 	// 若两个条目同 IP（如都是 127.0.0.1），后一条目的端口会覆盖前一条目，
 	// 导致两个目标都拨到 :9 被拒（CI 首轮泄漏检测失败的根因）。
 	// 127.0.0.1:<mock端口> 打中 mock；127.0.0.2:9 快速失败（覆盖 failCount 路径）
+	IPFile = ""
 	IPText = "127.0.0.1:" + strconv.Itoa(port) + ",127.0.0.2:9"
 	URL, DURL = srv.URL, srv.URL
 	Httping = false
@@ -79,7 +80,7 @@ func TestGoroutineLeakProfile(t *testing.T) {
 
 	finish := func() {
 		srv.Close()
-		IPText, URL, DURL = oldIPText, oldURL, oldDURL
+		IPText, IPFile, URL, DURL = oldIPText, oldIPFile, oldURL, oldDURL
 		PingTimes, TestCount, Routines = oldPingTimes, oldTestCount, oldRoutines
 		Timeout, TargetNum, TotalNum = oldTimeout, oldTargetNum, oldTotalNum
 		GlobalEarlyStop, Disable, ForceGetColo, TestAll = oldEarlyStop, oldDisable, oldGetColo, oldAllIP
