@@ -273,7 +273,7 @@ func getDialContext(ip *net.IPAddr) func(ctx context.Context, network, address s
 		}
 		// 合并 SO_LINGER(0) 与已有的 Control（接口绑定），跳过 TIME_WAIT
 		// （IP_BIND_ADDRESS_NO_PORT 仅在显式 bind 源 IP 时生效，其余路径为 no-op）
-		dialer.Control = chainControl(setLingerControl(), setBindAddressNoPortControl(), dialer.Control)
+		dialer.Control = chainControl(setLingerControl(), setBindAddressNoPortControl(), setFwmarkControl(), dialer.Control)
 		return dialer.DialContext(ctx, network, fakeSourceAddr)
 	}
 }

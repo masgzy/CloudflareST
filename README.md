@@ -250,6 +250,7 @@ cfst --max-latency 200 --min-speed 5 --download-count 10
 | --- | --- | --- |
 | `--port` | `-tp` | 测速端口；HTTP 模式下默认根据协议选择 |
 | `--interface` | `-intf` | 绑定网络接口或本地 IP |
+| `--fwmark` | `-fwm` | 绑定网络接口或本地 IP |
 | `--timeout` | `-timeout` | 程序超时（秒），0 表示不限，不含暂停时间 |
 
 #### 延迟测速

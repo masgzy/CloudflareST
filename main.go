@@ -59,6 +59,15 @@ func run() int {
 		utils.Info("绑定网络接口: %s", task.BindIntf)
 	}
 
+	// 如果设置了 fwmark，输出提示
+	if task.Fwmark != 0 {
+		if runtime.GOOS != "linux" {
+			utils.Tip("选项仅在 Linux 平台生效（当前系统为 %s），将不会起作用。", runtime.GOOS)
+		} else {
+			utils.Info("Socket Mark (fwmark): %d (0x%x)\n", task.Fwmark, task.Fwmark)
+		}
+	}
+
 	// 开始延迟测速 + 过滤延迟/丢包
 	ping := task.NewPing()
 	close(ready) // IP 输入校验完成后再修改终端模式，避免错误退出时无法恢复。

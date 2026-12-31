@@ -144,6 +144,7 @@ func (o options) apply() {
 	utils.ShowPort = o.ShowPort
 	utils.UseZScore = o.UseZScore
 	task.BindIntf = o.BindIntf
+	task.Fwmark = o.Fwmark
 	utils.Debug = o.Debug
 	utils.InputMaxDelay = time.Duration(o.maxDelay) * time.Millisecond
 	utils.InputMinDelay = time.Duration(o.minDelay) * time.Millisecond

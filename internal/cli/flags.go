@@ -57,6 +57,7 @@ type options struct {
 	ShowPort          bool
 	UseZScore         bool
 	BindIntf          string
+	Fwmark 						int
 	programTimeout    int
 	pingInterval      int
 	Debug             bool
@@ -90,6 +91,7 @@ func newFlags(o *options) *flag.FlagSet {
 	fs.IntVar(&o.TotalNum, "qn", 0, "总测速 IP 数量；从 IP 段中按此总量尽量均匀采样生成待测 IP（IPv4/IPv6 均支持），\n数量在各 IP 段间平均分配（受段大小钳制），超过地址总数时测全部；\n指定了「网段=数量」的条目不受影响；与 [-allip] 同时指定时本参数优先；\n搭配 [-tn] 提前结束延迟测速效率更高，例如：cfst -qn 2000 -tn 300；(默认 0 按默认规则生成)")
 	fs.IntVar(&o.pingInterval, "pi", 0, "每次 ping 间隔；单个 IP 每次延迟测速之间的间隔时间（毫秒），0 表示不间隔；若测速后 IP 不可用可尝试设置 100-200；(默认 0)")
 	fs.StringVar(&o.BindIntf, "intf", "", "绑定网络接口；绑定到指定的网络接口名或本地 IP 进行测速，如 eth0、pppoe-ct 或 192.168.1.100；(默认 空)")
+	fs.IntVar(&o.Fwmark, "fwm", 0, "Socket Mark (fwmark)；仅在 Linux 平台生效，用于标识套接字；(默认 0)")
 	fs.IntVar(&o.programTimeout, "timeout", 0, "程序超时退出；程序运行超时时间（秒），超时后立即结算结果并退出；(默认 0 不限制)")
 	fs.IntVar(&o.maxDelay, "tl", 9999, "平均延迟上限；只输出低于指定平均延迟的 IP，各上下限条件可搭配使用；(默认 9999 ms)")
 	fs.IntVar(&o.minDelay, "tll", 0, "平均延迟下限；只输出高于指定平均延迟的 IP；高于 [-tl] 时会自动调整至上限；(默认 0 ms)")
