@@ -22,6 +22,7 @@ package cli
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -30,6 +31,9 @@ import (
 )
 
 func (o *options) validate(set map[string]bool) error {
+	if o.Fwmark > math.MaxUint32 {
+		return fmt.Errorf("Socket 防火墙标记 [-fwm/--fwmark] 必须在 0 ~ 0xffffffff 范围内。")
+	}
 	if o.useIPv6 {
 		if set["f"] {
 			utils.Tip("已同时指定 [-ipv6] 与 [-f]，使用 [-f] 指定的 IP 文件；若同时指定 [-ip]，也会合并命令行条目。")
@@ -144,7 +148,7 @@ func (o options) apply() {
 	utils.ShowPort = o.ShowPort
 	utils.UseZScore = o.UseZScore
 	task.BindIntf = o.BindIntf
-	task.Fwmark = o.Fwmark
+	task.Fwmark = uint32(o.Fwmark)
 	utils.Debug = o.Debug
 	utils.InputMaxDelay = time.Duration(o.maxDelay) * time.Millisecond
 	utils.InputMinDelay = time.Duration(o.minDelay) * time.Millisecond

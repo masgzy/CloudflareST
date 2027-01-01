@@ -20,7 +20,6 @@
 
 package task
 
-var (
-	// Fwmark 设置 socket mark (fwmark)，仅 Linux 平台生效
-	Fwmark = 0
-)
+// Fwmark 设置 socket mark (fwmark)，仅 Linux 平台生效。
+// SO_MARK 使用固定的 32 位无符号值，避免在 32 位平台丢失高位。
+var Fwmark uint32

@@ -18,11 +18,16 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-//go:build !linux
+//go:build !linux || android
 
 package task
 
 import "syscall"
+
+// ValidateFwmark 非 Linux 平台不设置 SO_MARK，由主程序提示选项无效。
+func ValidateFwmark() error {
+	return nil
+}
 
 // setFwmarkControl 非 Linux 平台没有 SO_MARK 等价选项，
 // 返回 nil，chainControl 会自动跳过 nil 回调。

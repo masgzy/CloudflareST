@@ -110,3 +110,98 @@ func TestIPSourceOptions(t *testing.T) {
 		t.Fatal("explicit -f should override -ipv6 without dropping -ip")
 	}
 }
+
+func TestFwmarkValues(t *testing.T) {
+	original := task.Fwmark
+	t.Cleanup(func() { task.Fwmark = original })
+
+	for _, name := range []string{"--fwmark", "-fwm"} {
+		for _, tc := range []struct {
+			value string
+			want  uint32
+		}{
+			{"0", 0},
+			{"1", 1},
+			{"0x80000000", 0x80000000},
+			{"0xffffffff", 0xffffffff},
+			{"4294967295", 0xffffffff},
+		} {
+			t.Run(name+"="+tc.value, func(t *testing.T) {
+				task.Fwmark = 42
+				run, code := Parse([]string{name, tc.value}, "")
+				if !run || code != 0 || task.Fwmark != tc.want {
+					t.Fatalf("run=%t code=%d fwmark=%#x, want true, 0, %#x", run, code, task.Fwmark, tc.want)
+				}
+			})
+		}
+	}
+}
+
+func TestFwmarkInvalidValues(t *testing.T) {
+	original := task.Fwmark
+	t.Cleanup(func() { task.Fwmark = original })
+
+	for _, name := range []string{"--fwmark", "-fwm"} {
+		for _, tc := range []struct {
+			value string
+			code  int
+		}{
+			{"-1", 2},
+			{"-0x1", 2},
+			{"0x100000000", 1},
+			{"4294967296", 1},
+			{"18446744073709551615", 1},
+			{"0xffffffffffffffff", 1},
+			{"18446744073709551616", 2},
+			{"0x10000000000000000", 2},
+			{"invalid", 2},
+			{"0x", 2},
+			{"", 2},
+		} {
+			t.Run(name+"="+tc.value, func(t *testing.T) {
+				const previous = 0xabcdef01
+				task.Fwmark = previous
+				// Even an earlier valid value must not be applied if parsing or validation fails.
+				run, code := Parse([]string{"--fwmark=7", name + "=" + tc.value}, "")
+				if run || code != tc.code || task.Fwmark != previous {
+					t.Fatalf("run=%t code=%d fwmark=%#x, want false, %d, %#x", run, code, task.Fwmark, tc.code, previous)
+				}
+			})
+		}
+	}
+}
+
+func TestFwmarkAliasesAndDefault(t *testing.T) {
+	original := task.Fwmark
+	t.Cleanup(func() { task.Fwmark = original })
+
+	fs := newFlags(&options{})
+	legacy, alias := fs.Lookup("fwm"), fs.Lookup("fwmark")
+	if legacy == nil || alias == nil || legacy.Value != alias.Value || legacy.DefValue != "0" || alias.DefValue != "0" {
+		t.Fatal("-fwm and --fwmark must share a value and default to zero")
+	}
+	for _, tc := range []struct {
+		name string
+		args []string
+		want uint32
+	}{
+		{"legacy last", []string{"--fwmark=1", "-fwm", "0x80000000"}, 0x80000000},
+		{"long last", []string{"-fwm=1", "--fwmark", "0xffffffff"}, 0xffffffff},
+		{"explicit zero", []string{"--fwmark=0xffffffff", "-fwm=0"}, 0},
+		{"repeated long", []string{"--fwmark=1", "--fwmark=2"}, 2},
+		{"repeated legacy", []string{"-fwm=1", "-fwm=2"}, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			run, code := Parse(tc.args, "")
+			if !run || code != 0 || task.Fwmark != tc.want {
+				t.Fatalf("run=%t code=%d fwmark=%#x, want true, 0, %#x", run, code, task.Fwmark, tc.want)
+			}
+		})
+	}
+	if run, code := Parse([]string{"--fwmark=0xffffffff"}, ""); !run || code != 0 || task.Fwmark != 0xffffffff {
+		t.Fatal("could not set fwmark before checking default reset")
+	}
+	if run, code := Parse(nil, ""); !run || code != 0 || task.Fwmark != 0 {
+		t.Fatalf("no arguments must reset fwmark: run=%t code=%d fwmark=%#x", run, code, task.Fwmark)
+	}
+}
