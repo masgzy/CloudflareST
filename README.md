@@ -250,7 +250,16 @@ cfst --max-latency 200 --min-speed 5 --download-count 10
 | --- | --- | --- |
 | `--port` | `-tp` | 测速端口；HTTP 模式下默认根据协议选择 |
 | `--interface` | `-intf` | 绑定网络接口或本地 IP |
+| `--fwmark` | `-fwm` | Linux 测速连接的套接字标记（fwmark），默认 0 不设置 |
 | `--timeout` | `-timeout` | 程序超时（秒），0 表示不限，不含暂停时间 |
+
+`--fwmark` 仅在 Linux 生效，非 Linux 平台会提示并忽略。取值范围为 uint32（`0`–`4294967295`），支持十六进制；`0` 表示不设置，保留系统默认标记，不保证绕过继承的标记。标记须匹配已有策略路由，程序不会自动配置路由；仅作用于测速连接，不包含版本检查与更新。
+
+Linux 设置非零标记需要 `CAP_NET_ADMIN`，或在 Linux ≥ 5.17 上使用 `CAP_NET_RAW`；权限不足或系统不支持时，程序启动失败并以非零状态退出。请勿为此授予不必要的权限。
+
+```bash
+cfst --fwmark 0x100 --no-download
+```
 
 #### 延迟测速
 

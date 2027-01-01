@@ -45,6 +45,7 @@ var sections = []struct {
 	{"网络与运行控制", []optionExample{
 		{"tp", "port", "default"},
 		{"intf", "interface", "eth0"},
+		{"fwm", "fwmark", "0"},
 		{"timeout", "timeout", "3600"},
 	}},
 	{"延迟测速", []optionExample{
@@ -117,7 +118,7 @@ func printHelp(fs *flag.FlagSet, version string) {
 			switch f.Name {
 			case "url", "durl", "f", "o", "ip":
 				style = t.Path
-			case "theme", "color", "cfcolo", "intf":
+			case "theme", "color", "cfcolo", "intf", "fwm":
 				style = t.Keyword
 			}
 			line := "  " + t.Keyword.Render("-"+item.name+", --"+item.long)
