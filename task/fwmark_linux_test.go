@@ -85,9 +85,15 @@ func TestFwmarkControlErrors(t *testing.T) {
 		}
 	}
 	// An invalid descriptor exercises SetsockoptInt's error separately from Control.
+	// QEMU may reject SO_MARK with ENOPROTOOPT before checking the descriptor;
+	// verify that the actual syscall error is preserved rather than assuming EBADF.
+	want := syscall.SetsockoptInt(-1, syscall.SOL_SOCKET, soMark, 1)
+	if want == nil {
+		t.Fatal("setsockopt on an invalid descriptor unexpectedly succeeded")
+	}
 	err := control("tcp4", "", fwmarkRawConn{fd: ^uintptr(0)})
-	if !errors.Is(err, syscall.EBADF) || !strings.Contains(err.Error(), "SO_MARK") {
-		t.Fatalf("setsockopt error lost: %v", err)
+	if !errors.Is(err, want) || !strings.Contains(err.Error(), "SO_MARK") {
+		t.Fatalf("setsockopt error lost: %v; want cause %v", err, want)
 	}
 }
 
